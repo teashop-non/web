@@ -1,0 +1,59 @@
+/*
+ * 品牌主題: <div data-brand="sanqian|xiaopu"> 切換整組 token
+ *   吃茶三千 → olive 墨綠、直角 (r 4px)
+ *   喫茶小舖 → 暖棕、大圓角 (r 22px)
+ * 正式視覺之後依 v3 mockup 補齊，這裡先定 token 名稱。
+ */
+:root {
+  --bg: #f7f7f4;
+  --surface: #ffffff;
+  --text: #1f2421;
+  --muted: #6b716c;
+  --line: #e4e6e0;
+  --accent: #4f5d2f;
+  --accent-soft: #eef0e4;
+  --radius: 4px;
+  --font: "Noto Sans TC", system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;
+}
+
+[data-brand="sanqian"] {
+  --accent: #4f5d2f;
+  --accent-soft: #eef0e4;
+  --radius: 4px;
+}
+
+[data-brand="xiaopu"] {
+  --accent: #8a5a3b;
+  --accent-soft: #f5ece4;
+  --radius: 22px;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); }
+a { color: inherit; }
+img { max-width: 100%; display: block; }
+
+.container { max-width: 1200px; margin: 0 auto; padding: 0 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+.muted { color: var(--muted); }
+.btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px;
+  border-radius: var(--radius); border: 1px solid var(--accent);
+  background: var(--accent); color: #fff; text-decoration: none; cursor: pointer; font: inherit;
+}
+.btn-ghost { background: transparent; color: var(--accent); }
+.chip {
+  display: inline-block; padding: 2px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); font-size: 13px;
+}
+.topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+.topbar nav { display: flex; gap: 20px; align-items: center; height: 56px; flex-wrap: wrap; }
+.topbar nav a { text-decoration: none; }
+.topbar nav a[aria-current="page"] { color: var(--accent); font-weight: 600; }
+details.series > summary { cursor: pointer; list-style: none; padding: 12px 0; display: flex; gap: 12px; align-items: center; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.thumb { width: 56px; height: 56px; object-fit: cover; border-radius: var(--radius); background: var(--accent-soft); }
+.form { display: grid; gap: 12px; max-width: 360px; }
+.form input { padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); font: inherit; }
+.error { color: #b42318; }

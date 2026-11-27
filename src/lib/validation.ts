@@ -1,0 +1,201 @@
+import { z } from "zod";
+import { Constants } from "@/lib/database.types";
+
+const E = Constants.public.Enums;
+
+/** 表單空字串 → null */
+const optText = z
+  .string()
+  .trim()
+  .max(5000)
+  .nullish()
+  .transform((v) => (v ? v : null));
+
+const optNum = z
+  .union([z.number(), z.string()])
+  .nullish()
+  .transform((v, ctx) => {
+    if (v === null || v === undefined || v === "") return null;
+    const n = typeof v === "number" ? v : Number(v);
+    if (!Number.isFinite(n)) {
+      ctx.addIssue({ code: "custom", message: "需為數字" });
+      return z.NEVER;
+    }
+    return n;
+  });
+
+const optDate = z
+  .string()
+  .nullish()
+  .transform((v) => (v ? v : null))
+  .refine((v) => v === null || /^\d{4}-\d{2}-\d{2}$/.test(v), "日期格式 YYYY-MM-DD");
+
+const id = z.uuid();
+const name = z.string().trim().min(1, "必填").max(200);
+
+// ---------------------------------------------------------------- 系列
+export const seriesSchema = z.object({
+  id: id.optional(),
+  section_id: id,
+  name,
+  name_en: optText,
+  theme_tag: optText,
+  okr_year: optNum,
+  origin_type: z.enum(E.origin_type).nullish().transform((v) => v ?? null),
+  origin_note: optText,
+  common_notes: optText,
+  status: z.enum(E.product_status).default("draft"),
+  owner_id: id.nullish().transform((v) => v ?? null),
+  cover_path: optText,
+  sort_order: z.number().int().default(0),
+});
+export type SeriesInput = z.input<typeof seriesSchema>;
+
+// ---------------------------------------------------------------- 品項
+export const drinkSchema = z.object({
+  id: id.optional(),
+  series_id: id,
+  code: optText,
+  name,
+  name_en: optText,
+  flavor: optText,
+  mouthfeel: optText,
+  visual: optText,
+  prep_notes: optText,
+  pitch: optText,
+  pitch_en: optText,
+  status: z.enum(E.product_status).default("draft"),
+  image_path: optText,
+  sort_order: z.number().int().default(0),
+});
+export type DrinkInput = z.input<typeof drinkSchema>;
+
+// ---------------------------------------------------------------- 劑量表
+export const recipeItemSchema = z.object({
+  ingredient_id: id,
+  amount: optNum,
+  unit: z.string().min(1, "請選單位"),
+  step: optText,
+  is_main: z.boolean().default(false),
+  note: optText,
+});
+
+export const recipeSchema = z.object({
+  drink_id: id,
+  cup_size: z.enum(E.cup_size),
+  temp: z.enum(E.serve_temp).default("any"),
+  /** true = 保留舊版，另存為新版本 */
+  new_version: z.boolean().default(false),
+  header: z
+    .object({
+      effective_date: optDate,
+      cup_volume_ml: optNum,
+      tea_ingredient_id: id.nullish().transform((v) => v ?? null),
+      tea_grams: optNum,
+      water_ml: optNum,
+      water_temp_c: optNum,
+      steep_seconds: optNum,
+      brew_notes: optText,
+      notes: optText,
+    })
+    .default({
+      effective_date: null,
+      cup_volume_ml: null,
+      tea_ingredient_id: null,
+      tea_grams: null,
+      water_ml: null,
+      water_temp_c: null,
+      steep_seconds: null,
+      brew_notes: null,
+      notes: null,
+    }),
+  items: z.array(recipeItemSchema).max(60),
+});
+export type RecipeInput = z.input<typeof recipeSchema>;
+
+// ---------------------------------------------------------------- 原料庫
+export const ingredientSchema = z.object({
+  id: id.optional(),
+  category_id: id.nullish().transform((v) => v ?? null),
+  name,
+  name_en: optText,
+  default_unit: optText,
+  default_amount: optNum,
+  supplier: optText,
+  origin: optText,
+  process: optText,
+  flavor: optText,
+  mouthfeel: optText,
+  visual: optText,
+  storage_note: optText,
+  image_path: optText,
+  is_active: z.boolean().default(true),
+});
+export type IngredientInput = z.input<typeof ingredientSchema>;
+
+// ---------------------------------------------------------------- 上市排程
+export const launchSchema = z
+  .object({
+    id: id.optional(),
+    drink_id: id,
+    market_id: id,
+    launch_date: optDate,
+    end_date: optDate,
+    status: z.enum(E.launch_status).default("planning"),
+    campaign: optText,
+    stores_note: optText,
+    price: optNum,
+    currency: z.string().trim().length(3).default("TWD"),
+    cost: optNum,
+    note: optText,
+  })
+  .refine((v) => !v.launch_date || !v.end_date || v.end_date >= v.launch_date, {
+    message: "下架日不能早於上市日",
+    path: ["end_date"],
+  });
+export type LaunchInput = z.input<typeof launchSchema>;
+
+// ---------------------------------------------------------------- 銷量 (30 / 60 天)
+const salesPeriod = z.object({
+  cups: optNum.refine((v) => v === null || (Number.isInteger(v) && v >= 0), "杯數需為非負整數"),
+  share_pct: optNum.refine((v) => v === null || (v >= 0 && v <= 100), "佔比需在 0–100"),
+  share_basis: optText,
+  source: optText,
+  note: optText,
+});
+
+export const salesSchema = z.object({
+  launch_id: id,
+  d30: salesPeriod.optional(),
+  d60: salesPeriod.optional(),
+});
+export type SalesInput = z.input<typeof salesSchema>;
+
+// ---------------------------------------------------------------- 素材
+export const assetSchema = z
+  .object({
+    series_id: id.nullish().transform((v) => v ?? null),
+    drink_id: id.nullish().transform((v) => v ?? null),
+    kind: z.enum(E.asset_kind),
+    title: optText,
+    storage_path: optText,
+    external_url: z
+      .url({ protocol: /^https?$/ })
+      .nullish()
+      .or(z.literal(""))
+      .transform((v) => (v ? v : null)),
+    marketing_ok: z.boolean().default(false),
+  })
+  .refine((v) => Boolean(v.series_id) !== Boolean(v.drink_id), {
+    message: "素材需掛在一個系列或一個品項上",
+  })
+  .refine((v) => v.storage_path || v.external_url, { message: "請上傳檔案或貼上連結" });
+export type AssetInput = z.input<typeof assetSchema>;
+
+// ---------------------------------------------------------------- 帳號角色
+export const setRoleSchema = z.object({
+  user_id: id,
+  role: z.enum(E.app_role),
+});
+
+export const deleteSchema = z.object({ id });

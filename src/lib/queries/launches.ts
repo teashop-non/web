@@ -1,0 +1,82 @@
+import "server-only";
+import { createClient } from "@/lib/supabase/server";
+import type { Database } from "@/lib/database.types";
+
+export type LaunchRow = Database["public"]["Views"]["launch_schedule"]["Row"];
+type LaunchStatus = Database["public"]["Enums"]["launch_status"];
+
+export type LaunchFilters = {
+  brandSlug?: string;
+  marketCode?: string;
+  status?: LaunchStatus;
+  /** YYYY-MM-DD，含 */
+  from?: string;
+  /** YYYY-MM-DD，不含 */
+  to?: string;
+  /** 搜尋品名 / 研發編號 / 檔期 */
+  q?: string;
+};
+
+/** 上市排程列表 (依上市日排序，未排日期的放最後) */
+export async function getLaunchSchedule(filters: LaunchFilters = {}): Promise<LaunchRow[]> {
+  const supabase = await createClient();
+  let query = supabase
+    .from("launch_schedule")
+    .select("*")
+    .order("launch_date", { ascending: true, nullsFirst: false });
+
+  if (filters.brandSlug) query = query.eq("brand_slug", filters.brandSlug);
+  if (filters.marketCode) query = query.eq("market_code", filters.marketCode);
+  if (filters.status) query = query.eq("status", filters.status);
+  if (filters.from) query = query.gte("launch_date", filters.from);
+  if (filters.to) query = query.lt("launch_date", filters.to);
+  if (filters.q) {
+    const q = filters.q.replace(/[%,()]/g, " ").trim();
+    if (q) query = query.or(`drink_name.ilike.%${q}%,drink_code.ilike.%${q}%,campaign.ilike.%${q}%`);
+  }
+
+  const { data, error } = await query;
+  if (error) throw error;
+  return data;
+}
+
+/** 頂部數字卡: 檔期數 / 30 天內 / 規劃中 / 已上市 / 平均毛利率 */
+export function summarizeLaunches(rows: LaunchRow[], today = new Date()) {
+  const t = today.toISOString().slice(0, 10);
+  const in30 = new Date(today.getTime() + 30 * 86400_000).toISOString().slice(0, 10);
+  const margins = rows.map((r) => r.margin_pct).filter((m): m is number => m !== null);
+
+  return {
+    total: rows.length,
+    next30: rows.filter((r) => r.launch_date && r.launch_date >= t && r.launch_date <= in30).length,
+    planning: rows.filter((r) => r.status === "planning").length,
+    live: rows.filter((r) => r.status === "live").length,
+    avgMargin: margins.length ? Math.round((margins.reduce((a, b) => a + b, 0) / margins.length) * 10) / 10 : null,
+  };
+}
+
+/** bar chart: 從本月起 N 個月，每月檔期數 */
+export function monthlyCounts(rows: LaunchRow[], months = 12, start = new Date()) {
+  const buckets: { month: string; count: number }[] = [];
+  for (let i = 0; i < months; i++) {
+    const d = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + i, 1));
+    buckets.push({ month: d.toISOString().slice(0, 7), count: 0 });
+  }
+  const index = new Map(buckets.map((b, i) => [b.month, i]));
+  for (const r of rows) {
+    const key = r.launch_month?.slice(0, 7);
+    const i = key ? index.get(key) : undefined;
+    if (i !== undefined) buckets[i].count++;
+  }
+  return buckets;
+}
+
+/** 依月份分組，給列表的「2026 年 11 月 — 1 檔」標題用 */
+export function groupByMonth(rows: LaunchRow[]) {
+  const groups = new Map<string, LaunchRow[]>();
+  for (const r of rows) {
+    const key = r.launch_month?.slice(0, 7) ?? "unscheduled";
+    (groups.get(key) ?? groups.set(key, []).get(key)!).push(r);
+  }
+  return [...groups].map(([month, items]) => ({ month, items }));
+}
