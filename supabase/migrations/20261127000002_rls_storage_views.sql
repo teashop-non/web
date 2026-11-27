@@ -284,3 +284,16 @@ $$;
 
 revoke execute on function public.save_recipe(uuid, public.cup_size, public.serve_temp, jsonb, jsonb, boolean) from public, anon;
 grant execute on function public.save_recipe(uuid, public.cup_size, public.serve_temp, jsonb, jsonb, boolean) to authenticated;
+
+-- =============================================================================
+-- 明確授權: Supabase 專案若沒勾「Grant API access to new tables automatically」，
+-- 新 table 不會自動開給 API。權限細節仍由上面的 RLS 控制。
+-- =============================================================================
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on function public.is_editor(), public.is_admin(), public.current_role_name() to authenticated;
+-- change_log 只能由 trigger 寫入
+revoke insert, update, delete on public.change_log from authenticated;
+-- 未登入者不能讀任何資料
+revoke all on all tables in schema public from anon;
