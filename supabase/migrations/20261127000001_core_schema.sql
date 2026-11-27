@@ -31,6 +31,9 @@ create type public.product_status as enum ('draft', 'developing', 'ready', 'arch
 -- 上市排程狀態: 規劃中 / 已上市 / 已下架
 create type public.launch_status as enum ('planning', 'live', 'ended', 'cancelled');
 
+-- 上市紀錄類型: 上市 / 出口 (亞太會先出口、隔月才在當地上市)
+create type public.launch_kind as enum ('launch', 'export');
+
 create type public.asset_kind as enum (
   'key_visual',   -- 主視覺
   'photo',        -- 照片
@@ -148,7 +151,8 @@ create table public.brands (
 create trigger brands_updated_at before update on public.brands
   for each row execute function public.set_updated_at();
 
--- 分區: 資料庫裡的歸類 (三千共用 / 北美 / 亞太 / 台灣 / 直營 / 加盟)
+-- 分區: 資料庫裡的歸類 (三千共用 / 北美 / 亞太 / 台灣 / 喫茶小舖)
+-- 喫茶小舖不依通路分區: 同一批品項在直營、加盟都會上市，只是日期不同 → 用 markets 區分
 create table public.sections (
   id          uuid primary key default gen_random_uuid(),
   brand_id    uuid not null references public.brands (id) on delete cascade,
@@ -164,7 +168,7 @@ create table public.sections (
 create trigger sections_updated_at before update on public.sections
   for each row execute function public.set_updated_at();
 
--- 市場: 實際上市的地方 (台灣 / 北美 / 亞太 / 直營店 / 加盟店)
+-- 市場 / 通路: 實際上市的地方 (台灣 / 北美 / 亞太 / 台灣直營 / 台灣加盟)
 -- 共用系列可以在多個市場各有一筆上市紀錄
 create table public.markets (
   id          uuid primary key default gen_random_uuid(),
@@ -329,8 +333,9 @@ create table public.launches (
   id           uuid primary key default gen_random_uuid(),
   drink_id     uuid not null references public.drinks (id) on delete cascade,
   market_id    uuid not null references public.markets (id) on delete restrict,
+  kind         public.launch_kind not null default 'launch',
   launch_date  date,                         -- (9) 上市日期 (規劃中可空)
-  end_date     date,
+  end_date     date,                         -- 空 = 常態 / 未定
   status       public.launch_status not null default 'planning',
   campaign     text,                         -- 檔期 / 活動名稱
   stores_note  text,                         -- 上市門市說明

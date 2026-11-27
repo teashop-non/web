@@ -136,6 +136,7 @@ with (security_invoker = true)
 as
 select
   l.id                as launch_id,
+  l.kind,
   l.launch_date,
   l.end_date,
   l.status,

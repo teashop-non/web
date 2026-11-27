@@ -19,8 +19,7 @@ join (values
   ('sanqian', 'na',     '北美三千', 'North America', false, 2),
   ('sanqian', 'apac',   '亞太三千', 'Asia Pacific',  false, 3),
   ('sanqian', 'tw',     '台灣三千', 'Taiwan',        false, 4),
-  ('xiaopu',  'direct', '直營店',   'Company-owned', false, 1),
-  ('xiaopu',  'franchise', '加盟店', 'Franchise',    false, 2)
+  ('xiaopu',  'main',   '喫茶小舖', 'Xiao Pu',       true,  1)
 ) as v(brand_slug, slug, name, name_en, is_shared, sort_order) on v.brand_slug = b.slug
 on conflict (brand_id, slug) do nothing;
 
@@ -32,8 +31,8 @@ join (values
   ('sanqian', 'TW',        '台灣',   'Taiwan',        1),
   ('sanqian', 'NA',        '北美',   'North America', 2),
   ('sanqian', 'APAC',      '亞太',   'Asia Pacific',  3),
-  ('xiaopu',  'DIRECT',    '直營店', 'Company-owned', 1),
-  ('xiaopu',  'FRANCHISE', '加盟店', 'Franchise',     2)
+  ('xiaopu',  'TW-DIRECT',    '台灣直營', 'Taiwan company-owned', 1),
+  ('xiaopu',  'TW-FRANCHISE', '台灣加盟', 'Taiwan franchise',     2)
 ) as v(brand_slug, code, name, name_en, sort_order) on v.brand_slug = b.slug
 on conflict (brand_id, code) do nothing;
 
@@ -88,14 +87,14 @@ where not exists (
   select 1 from public.series s where s.section_id = sec.id and s.name = v.name
 );
 
--- 喫茶小舖: 直營 / 加盟各自有哪些系列尚待確認，先全部放在直營店
+-- 喫茶小舖: 系列不分通路，直營 / 加盟的差別在上市紀錄 (markets) 的日期
 insert into public.series (section_id, name, okr_year, status, sort_order, created_by, updated_by)
 select sec.id, v.name, 2027, 'developing', v.sort_order, null, null
 from public.sections sec
 join public.brands b on b.id = sec.brand_id and b.slug = 'xiaopu'
 join (values
-  ('黃金美穀', 1), ('柳丁系列', 2), ('蘋果青', 3), ('桂花凍', 4),
-  ('荔枝桂花烏龍', 5), ('酒香桂花', 6), ('草莓', 7)
+  ('青茶4號', 1), ('黃金美穀', 2), ('柳丁系列', 3), ('蘋果青', 4), ('桂花凍', 5),
+  ('荔枝桂花烏龍', 6), ('酒香桂花', 7), ('草莓', 8)
 ) as v(name, sort_order) on true
-where sec.slug = 'direct'
+where sec.slug = 'main'
   and not exists (select 1 from public.series s where s.section_id = sec.id and s.name = v.name);

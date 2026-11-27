@@ -5,15 +5,15 @@
 ## 資料結構
 
 ```
-品牌 brands ─┬─ 分區 sections (三千共用 / 北美 / 亞太 / 台灣 / 直營 / 加盟)
+品牌 brands ─┬─ 分區 sections (三千共用 / 北美 / 亞太 / 台灣 / 喫茶小舖；小舖不依通路分區)
              │     └─ 系列 series (緣由、共通注意事項、theme_tag 串跨市場同主題)
              │           └─ 品項 drinks (介紹、話術、圖片)
              │                 ├─ 劑量表 recipes (杯型 STD/M/L × 冰熱 × 版本，含淬茶參數)
              │                 │     └─ 劑量明細 recipe_items → 原料 ingredients + 單位 units
-             │                 ├─ 上市紀錄 launches (× 市場 markets)
+             │                 ├─ 上市紀錄 launches (× 市場，上市或出口)
              │                 │     └─ 銷量 sales_stats (30 / 60 天)
              │                 └─ 素材 assets (照片存 Storage、影片存連結)
-             └─ 市場 markets (上市地)
+             └─ 市場 markets (上市地 / 通路：台灣、北美、亞太、台灣直營、台灣加盟)
 原料庫 ingredients / ingredient_categories / units  ← 全公司共用 chip library
 profiles (角色 viewer / editor / admin)、change_log (自動修改紀錄)
 ```

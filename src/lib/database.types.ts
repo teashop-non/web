@@ -157,14 +157,14 @@ isOneToOne: false
                   ]
                 },"launches": {
                   Row: {
-                    "campaign": string | null,"cost": number | null,"created_at": string,"created_by": string | null,"currency": string | null,"drink_id": string,"end_date": string | null,"id": string,"launch_date": string | null,"market_id": string,"note": string | null,"price": number | null,"status": Database["public"]['Enums']["launch_status"],"stores_note": string | null,"updated_at": string,"updated_by": string | null
+                    "campaign": string | null,"cost": number | null,"created_at": string,"created_by": string | null,"currency": string | null,"drink_id": string,"end_date": string | null,"id": string,"kind": Database["public"]['Enums']["launch_kind"],"launch_date": string | null,"market_id": string,"note": string | null,"price": number | null,"status": Database["public"]['Enums']["launch_status"],"stores_note": string | null,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "campaign"?: string | null,"cost"?: number | null,"created_at"?: string,"created_by"?: string | null,"currency"?: string | null,"drink_id": string,"end_date"?: string | null,"id"?: string,"launch_date"?: string | null,"market_id": string,"note"?: string | null,"price"?: number | null,"status"?: Database["public"]['Enums']["launch_status"],"stores_note"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "campaign"?: string | null,"cost"?: number | null,"created_at"?: string,"created_by"?: string | null,"currency"?: string | null,"drink_id": string,"end_date"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["launch_kind"],"launch_date"?: string | null,"market_id": string,"note"?: string | null,"price"?: number | null,"status"?: Database["public"]['Enums']["launch_status"],"stores_note"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "campaign"?: string | null,"cost"?: number | null,"created_at"?: string,"created_by"?: string | null,"currency"?: string | null,"drink_id"?: string,"end_date"?: string | null,"id"?: string,"launch_date"?: string | null,"market_id"?: string,"note"?: string | null,"price"?: number | null,"status"?: Database["public"]['Enums']["launch_status"],"stores_note"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "campaign"?: string | null,"cost"?: number | null,"created_at"?: string,"created_by"?: string | null,"currency"?: string | null,"drink_id"?: string,"end_date"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["launch_kind"],"launch_date"?: string | null,"market_id"?: string,"note"?: string | null,"price"?: number | null,"status"?: Database["public"]['Enums']["launch_status"],"stores_note"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -474,7 +474,7 @@ isOneToOne: false
                   ]
                 },"launch_schedule": {
                   Row: {
-                    "brand_id": string,"brand_name": string,"brand_slug": string,"campaign": string | null,"cost": number | null,"cups_30": number | null,"cups_60": number | null,"currency": string | null,"drink_code": string | null,"drink_id": string,"drink_image_path": string | null,"drink_name": string,"end_date": string | null,"launch_date": string | null,"launch_id": string,"launch_month": string | null,"margin_pct": number | null,"market_code": string,"market_id": string,"market_name": string,"price": number | null,"section_id": string,"section_name": string,"series_id": string,"series_name": string,"share_30": number | null,"share_60": number | null,"status": Database["public"]['Enums']["launch_status"],"stores_note": string | null
+                    "brand_id": string,"brand_name": string,"brand_slug": string,"campaign": string | null,"cost": number | null,"cups_30": number | null,"cups_60": number | null,"currency": string | null,"drink_code": string | null,"drink_id": string,"drink_image_path": string | null,"drink_name": string,"end_date": string | null,"kind": Database["public"]['Enums']["launch_kind"],"launch_date": string | null,"launch_id": string,"launch_month": string | null,"margin_pct": number | null,"market_code": string,"market_id": string,"market_name": string,"price": number | null,"section_id": string,"section_name": string,"series_id": string,"series_name": string,"share_30": number | null,"share_60": number | null,"status": Database["public"]['Enums']["launch_status"],"stores_note": string | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -509,7 +509,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "viewer"|"editor"|"admin","asset_kind": "key_visual"|"photo"|"video"|"print"|"social"|"other","cup_size": "STD"|"M"|"L","launch_status": "planning"|"live"|"ended"|"cancelled","origin_type": "agent_request"|"competitor_hit"|"optimization"|"seasonal"|"other","product_status": "draft"|"developing"|"ready"|"archived","serve_temp": "any"|"ice"|"hot"
+            "app_role": "viewer"|"editor"|"admin","asset_kind": "key_visual"|"photo"|"video"|"print"|"social"|"other","cup_size": "STD"|"M"|"L","launch_kind": "launch"|"export","launch_status": "planning"|"live"|"ended"|"cancelled","origin_type": "agent_request"|"competitor_hit"|"optimization"|"seasonal"|"other","product_status": "draft"|"developing"|"ready"|"archived","serve_temp": "any"|"ice"|"hot"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -625,7 +625,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "app_role": ["viewer", "editor", "admin"],"asset_kind": ["key_visual", "photo", "video", "print", "social", "other"],"cup_size": ["STD", "M", "L"],"launch_status": ["planning", "live", "ended", "cancelled"],"origin_type": ["agent_request", "competitor_hit", "optimization", "seasonal", "other"],"product_status": ["draft", "developing", "ready", "archived"],"serve_temp": ["any", "ice", "hot"]
+            "app_role": ["viewer", "editor", "admin"],"asset_kind": ["key_visual", "photo", "video", "print", "social", "other"],"cup_size": ["STD", "M", "L"],"launch_kind": ["launch", "export"],"launch_status": ["planning", "live", "ended", "cancelled"],"origin_type": ["agent_request", "competitor_hit", "optimization", "seasonal", "other"],"product_status": ["draft", "developing", "ready", "archived"],"serve_temp": ["any", "ice", "hot"]
           }
         }
 } as const

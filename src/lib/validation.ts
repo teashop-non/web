@@ -139,6 +139,7 @@ export const launchSchema = z
     id: id.optional(),
     drink_id: id,
     market_id: id,
+    kind: z.enum(E.launch_kind).default("launch"),
     launch_date: optDate,
     end_date: optDate,
     status: z.enum(E.launch_status).default("planning"),
