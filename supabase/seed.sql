@@ -103,5 +103,8 @@ where sec.slug = 'main'
 insert into public.sweetness_levels (brand_id, name, sort_order)
 select b.id, v.name, v.sort_order
 from public.brands b
-join (values ('sanqian', '完美', 1), ('sanqian', '輕盈', 2)) as v(slug, name, sort_order) on v.slug = b.slug
+join (values
+  ('sanqian', '完美', 1), ('sanqian', '輕盈', 2),
+  ('xiaopu', '全糖', 1), ('xiaopu', '7分', 2), ('xiaopu', '5分', 3), ('xiaopu', '3分', 4), ('xiaopu', '1分', 5)
+) as v(slug, name, sort_order) on v.slug = b.slug
 on conflict (brand_id, name) do nothing;
