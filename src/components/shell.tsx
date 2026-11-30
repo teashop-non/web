@@ -43,11 +43,6 @@ export async function Shell({
           <Link href={`/ingredients?brand=${brand.slug}`} className={`nav-tab ${tab === "ingredients" ? "active" : ""}`}>
             原料庫
           </Link>
-          {editor && (
-            <Link href={`/edit/series/new?brand=${brand.slug}`} className={`nav-tab ${tab === "edit" ? "active" : ""}`}>
-              編輯 / 新增
-            </Link>
-          )}
         </div>
         <div className="nav-right">
           {editor && (
