@@ -281,7 +281,7 @@ export function RecipeEditor({
           <span>原料庫 — 點一下加入劑量表，再點一下移除</span>
           <input
             className="form-input"
-            style={{ width: 180, padding: "4px 8px", fontSize: 12 }}
+            style={{ width: 180, padding: "4px 8px", fontSize: "0.9231rem" }}
             placeholder="搜尋原料…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}

@@ -57,13 +57,13 @@ export default async function DrinkPage({ params }: { params: Promise<{ id: stri
         )}
         <div style={{ flex: 1, minWidth: 240 }}>
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-            <h1 style={{ fontSize: 24, lineHeight: 1.3 }}>{drink.name}</h1>
+            <h1 style={{ fontSize: "1.8462rem", lineHeight: 1.3 }}>{drink.name}</h1>
             <span className={`status-badge ${badgeClass(isLive ? "live" : drink.status)}`}>
               {isLive ? "已上市" : PRODUCT_STATUS[drink.status]}
             </span>
             {editor && <Link href={`/edit/drinks/${drink.id}`} className="btn sm" style={{ marginLeft: "auto" }}>編輯</Link>}
           </div>
-          {drink.name_en && <div className="muted" style={{ fontSize: 14 }}>{drink.name_en}</div>}
+          {drink.name_en && <div className="muted" style={{ fontSize: "1.0769rem" }}>{drink.name_en}</div>}
           <div className="muted" style={{ margin: "4px 0 14px" }}>
             {series.name}
             {drink.code && ` · ${drink.code}`}
@@ -74,7 +74,7 @@ export default async function DrinkPage({ params }: { params: Promise<{ id: stri
             <div className="pitch">
               <div className="block-label">30 秒話術</div>
               {drink.pitch}
-              {drink.pitch_en && <div className="muted" style={{ marginTop: 6, fontSize: 13 }}>{drink.pitch_en}</div>}
+              {drink.pitch_en && <div className="muted" style={{ marginTop: 6, fontSize: "1rem" }}>{drink.pitch_en}</div>}
             </div>
           ) : (
             <div className="muted">尚未填寫 30 秒話術</div>
