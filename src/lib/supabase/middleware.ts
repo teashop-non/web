@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/lib/database.types";
-import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/env";
+import { supabaseKey, supabaseUrl } from "@/lib/env";
 
 const PUBLIC_PATHS = ["/login", "/auth"];
 
@@ -10,8 +10,8 @@ export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient<Database>(
-    SUPABASE_URL,
-    SUPABASE_ANON_KEY,
+    supabaseUrl(),
+    supabaseKey(),
     {
       cookies: {
         getAll() {

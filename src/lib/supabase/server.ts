@@ -2,12 +2,12 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { Database } from "@/lib/database.types";
-import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/env";
+import { supabaseKey, supabaseUrl } from "@/lib/env";
 
 /** Server Component / Server Action / Route Handler 用的 client (帶使用者 session，套用 RLS) */
 export async function createClient() {
   const cookieStore = await cookies();
-  return createServerClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  return createServerClient<Database>(supabaseUrl(), supabaseKey(), {
     cookies: {
       getAll() {
         return cookieStore.getAll();
