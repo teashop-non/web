@@ -2,6 +2,7 @@ import Link from "next/link";
 import { canEdit, requireUser } from "@/lib/auth";
 import { getBrands } from "@/lib/queries/catalog";
 import { signOut } from "@/app/login/actions";
+import { BrandMemory } from "@/components/brand-memory";
 
 export type ShellTab = "products" | "launches" | "edit" | "ingredients";
 
@@ -28,6 +29,7 @@ export async function Shell({
 
   return (
     <div className="shell" data-brand={brand?.slug ?? "sanqian"}>
+      <BrandMemory slug={brand?.slug ?? "sanqian"} />
       <nav className="nav">
         <Link href={`/${brand?.slug ?? ""}`} className="nav-logo">
           <span>🌿</span>

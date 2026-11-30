@@ -1,9 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { dbError, guardEditor, isFailure, ok, type ActionResult } from "./result";
+import { dbError, guardEditor, isFailure, ok, revalidateData, type ActionResult } from "./result";
 import {
   deleteSchema,
   launchSchema,
@@ -26,7 +25,7 @@ export async function saveLaunch(raw: LaunchInput): Promise<ActionResult<{ id: s
   const { data, error } = await query.select("id").single();
   if (error) return dbError(error);
 
-  revalidatePath("/", "layout");
+  revalidateData();
   return ok({ id: data.id });
 }
 
@@ -38,7 +37,7 @@ export async function deleteLaunch(raw: { id: string }): Promise<ActionResult> {
   const { error } = await supabase.from("launches").delete().eq("id", g.input.id);
   if (error) return dbError(error);
 
-  revalidatePath("/", "layout");
+  revalidateData();
   return ok(undefined);
 }
 
@@ -62,7 +61,7 @@ export async function saveSales(raw: SalesInput): Promise<ActionResult> {
     .upsert(rows, { onConflict: "launch_id,period_days" });
   if (error) return dbError(error);
 
-  revalidatePath("/", "layout");
+  revalidateData();
   return ok(undefined);
 }
 
@@ -84,6 +83,6 @@ export async function updateLaunchPrice(raw: { id: string; price: number | null;
     .eq("id", g.input.id);
   if (error) return dbError(error);
 
-  revalidatePath("/", "layout");
+  revalidateData();
   return ok(undefined);
 }

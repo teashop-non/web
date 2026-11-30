@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { uploadMedia } from "@/lib/storage.client";
@@ -31,8 +32,14 @@ export function DrinkImageUpload({ drinkId, url }: { drinkId: string; url: strin
       <div className="form-section-title">品項主圖</div>
       <div className="img-upload">
         {preview ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className="img-preview" src={preview} alt="" />
+                    <Image
+            className="img-preview"
+            src={preview}
+            alt=""
+            width={120}
+            height={120}
+            unoptimized={preview.startsWith("blob:")}
+          />
         ) : (
           <div className="img-preview">尚無圖片</div>
         )}

@@ -2,11 +2,13 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/lib/database.types";
 import { supabaseKey, supabaseUrl } from "@/lib/env";
+import { VERIFIED_USER_HEADER } from "@/lib/supabase/verified-user";
 
 const PUBLIC_PATHS = ["/login", "/auth"];
 
 /** 刷新 session cookie，並把未登入者導去 /login (全站僅限內部登入) */
 export async function updateSession(request: NextRequest) {
+  request.headers.delete(VERIFIED_USER_HEADER);
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient<Database>(
@@ -31,7 +33,8 @@ export async function updateSession(request: NextRequest) {
 
   // 不要在 createServerClient 和 getClaims 之間放其他邏輯
   const { data } = await supabase.auth.getClaims();
-  const isLoggedIn = Boolean(data?.claims?.sub);
+  const userId = data?.claims?.sub;
+  const isLoggedIn = Boolean(userId);
 
   const path = request.nextUrl.pathname;
   const isPublic = PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
@@ -41,6 +44,17 @@ export async function updateSession(request: NextRequest) {
     url.pathname = "/login";
     url.searchParams.set("next", path + request.nextUrl.search);
     return NextResponse.redirect(url);
+  }
+
+  if (userId) {
+    request.headers.set(VERIFIED_USER_HEADER, userId);
+    const forwarded = NextResponse.next({ request });
+    // 保留 Supabase 刷新 session 時寫的 cookie 和 header
+    response.cookies.getAll().forEach((c) => forwarded.cookies.set(c));
+    response.headers.forEach((v, k) => {
+      if (k !== "set-cookie" && !k.startsWith("x-middleware-")) forwarded.headers.set(k, v);
+    });
+    return forwarded;
   }
 
   return response;

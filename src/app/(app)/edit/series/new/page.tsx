@@ -9,9 +9,8 @@ export default async function NewSeriesPage({
 }: {
   searchParams: Promise<{ brand?: string; section?: string }>;
 }) {
-  await requireEditorPage();
   const sp = await searchParams;
-  const brand = await getBrand(sp.brand ?? "sanqian");
+  const [, brand] = await Promise.all([requireEditorPage(), getBrand(sp.brand ?? "sanqian")]);
   const sections = await getSections(brand.id);
   const section = sections.find((s) => s.slug === sp.section) ?? sections[0];
 

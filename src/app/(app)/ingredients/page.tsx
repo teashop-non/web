@@ -12,9 +12,12 @@ export default async function IngredientsPage({
 }) {
   const sp = await searchParams;
   const brandSlug = sp.brand === "xiaopu" ? "xiaopu" : "sanqian";
-  const [{ categories, ingredients, units }, profile] = await Promise.all([getIngredientLibrary(), getCurrentProfile()]);
+  const [{ categories, ingredients, units }, profile, detail] = await Promise.all([
+    getIngredientLibrary(),
+    getCurrentProfile(),
+    sp.id ? getIngredientDetail(sp.id) : null,
+  ]);
   const editor = canEdit(profile);
-  const detail = sp.id ? await getIngredientDetail(sp.id) : null;
   const q = sp.q?.trim().toLowerCase() ?? "";
   const visible = ingredients.filter((i) => !q || i.name.toLowerCase().includes(q));
   const groups = [

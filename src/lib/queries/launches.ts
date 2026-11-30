@@ -1,5 +1,5 @@
 import "server-only";
-import { createClient } from "@/lib/supabase/server";
+import { cachedQuery } from "@/lib/queries/cache";
 import type { Database } from "@/lib/database.types";
 
 export type LaunchRow = Database["public"]["Views"]["launch_schedule"]["Row"];
@@ -18,8 +18,7 @@ export type LaunchFilters = {
 };
 
 /** 上市排程列表 (依上市日排序，未排日期的放最後) */
-export async function getLaunchSchedule(filters: LaunchFilters = {}): Promise<LaunchRow[]> {
-  const supabase = await createClient();
+export const getLaunchSchedule = cachedQuery("launch-schedule", async (supabase, filters: LaunchFilters = {}): Promise<LaunchRow[]> => {
   let query = supabase
     .from("launch_schedule")
     .select("*")
@@ -38,7 +37,7 @@ export async function getLaunchSchedule(filters: LaunchFilters = {}): Promise<La
   const { data, error } = await query;
   if (error) throw error;
   return data;
-}
+});
 
 /** 頂部數字卡: 檔期數 / 30 天內 / 規劃中 / 已上市 / 平均毛利率 */
 export function summarizeLaunches(rows: LaunchRow[], today = new Date()) {

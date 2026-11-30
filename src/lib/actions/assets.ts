@@ -1,8 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { dbError, guardEditor, isFailure, ok, type ActionResult } from "./result";
+import { dbError, guardEditor, isFailure, ok, revalidateData, type ActionResult } from "./result";
 import { MEDIA_BUCKET } from "@/lib/storage";
 import { assetSchema, deleteSchema, type AssetInput } from "@/lib/validation";
 
@@ -20,7 +19,7 @@ export async function createAsset(raw: AssetInput): Promise<ActionResult<{ id: s
   const { data, error } = await supabase.from("assets").insert(g.input).select("id").single();
   if (error) return dbError(error);
 
-  revalidatePath("/", "layout");
+  revalidateData();
   return ok({ id: data.id });
 }
 
@@ -35,7 +34,7 @@ export async function setAssetMarketing(raw: { id: string; marketing_ok: boolean
     .eq("id", g.input.id);
   if (error) return dbError(error);
 
-  revalidatePath("/", "layout");
+  revalidateData();
   return ok(undefined);
 }
 
@@ -57,6 +56,6 @@ export async function deleteAsset(raw: { id: string }): Promise<ActionResult> {
     await supabase.storage.from(MEDIA_BUCKET).remove([data.storage_path]);
   }
 
-  revalidatePath("/", "layout");
+  revalidateData();
   return ok(undefined);
 }

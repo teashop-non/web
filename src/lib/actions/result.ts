@@ -1,5 +1,7 @@
 import "server-only";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
+import { DB_TAG } from "@/lib/queries/cache";
 import { canEdit, getCurrentProfile, type Profile } from "@/lib/auth";
 
 export type ActionResult<T = undefined> =
@@ -62,4 +64,10 @@ export async function guardEditor<S extends z.ZodType>(
 
 export function isFailure<T extends object>(r: Failure | T): r is Failure {
   return "ok" in r && r.ok === false;
+}
+
+/** 寫入成功後呼叫: 清掉資料快取 (見 queries/cache.ts) 並重新產生頁面 */
+export function revalidateData() {
+  revalidateTag(DB_TAG);
+  revalidatePath("/", "layout");
 }
