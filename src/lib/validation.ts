@@ -153,7 +153,7 @@ export const ingredientSchema = z.object({
   id: id.optional(),
   category_id: id.nullish().transform((v) => v ?? null),
   brand_id: id.nullish().transform((v) => v ?? null),   // 空 = 兩品牌共用
-  code: optText,                                          // 編號分類，例如 A-O-T-0002
+  code: optText,                                          // 編號分類，例如 B-O-T-0002（A = 喫茶小舖、B = 吃茶三千）
   status: z.enum(INGREDIENT_STATUS).default("正式物料"),
   name,
   name_en: optText,
