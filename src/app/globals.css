@@ -57,10 +57,18 @@
   --r-sm: 14px;
 }
 
+/* 預覽：jf open 粉圓 (Huninn)，從 jsDelivr 載入 */
+@font-face {
+  font-family: "jf-openhuninn";
+  src: url("https://cdn.jsdelivr.net/gh/justfont/open-huninn-font@main/font/jf-openhuninn-2.1.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { background: #f6f4ec; }
 body {
-  font-family: "Noto Sans TC", "Inter", system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;
+  font-family: "jf-openhuninn", "Noto Sans TC", "Inter", system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;
   color: var(--text);
   font-size: 13px;
   line-height: 1.6;
