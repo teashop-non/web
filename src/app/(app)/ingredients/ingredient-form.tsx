@@ -105,7 +105,7 @@ export function IngredientForm({
             門店半成品（有自己的製作劑量表）
           </label>
         </div>
-        <div className="form-group"><label className="form-label">編號分類</label><input className="form-input" value={f.code} onChange={set("code")} placeholder="例如 A-O-T-0002" /></div>
+        <div className="form-group"><label className="form-label">編號分類</label><input className="form-input" value={f.code} onChange={set("code")} placeholder="例如 B-O-T-0002" /></div>
         <div className="form-group">
           <label className="form-label">原料狀態</label>
           <select className="form-select" value={f.status} onChange={set("status")}>
