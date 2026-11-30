@@ -8,6 +8,13 @@ export const DB_TAG = "db";
 /** 沒有寫入時，快取最久保留多久 (秒)。直接在 Supabase SQL Editor 改資料，最慢這麼久後網站會看到。 */
 const DEFAULT_REVALIDATE = 300;
 
+/**
+ * 快取 key 加上這次部署的版本: 新版程式可能改了查詢欄位或資料形狀，
+ * 不能沿用上一版存下來的快取 (Vercel 的 Data Cache 會跨部署保留)。
+ */
+const BUILD =
+  process.env.VERCEL_DEPLOYMENT_ID ?? process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.NEXT_BUILD_ID ?? "dev";
+
 type Client = Awaited<ReturnType<typeof createClient>>;
 
 /**
@@ -26,6 +33,6 @@ export function cachedQuery<A extends unknown[], R>(
 ) {
   return async (...args: A): Promise<R> => {
     const supabase = await createClient();
-    return unstable_cache((...a: A) => query(supabase, ...a), [key], { tags: [DB_TAG], revalidate })(...args);
+    return unstable_cache((...a: A) => query(supabase, ...a), [key, BUILD], { tags: [DB_TAG], revalidate })(...args);
   };
 }

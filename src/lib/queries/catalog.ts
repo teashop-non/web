@@ -103,7 +103,7 @@ const fetchDrinkDetail = cachedQuery("drink-detail", async (supabase, drinkId: s
       .from("drinks")
       .select(
         `*,
-         series!inner ( id, name, origin_type, origin_note, common_notes, sales_pitch, sales_qa, store_types, sales_channels, delivery_listings, store_events, coupons, serving_mode, serving_options, sections!inner ( id, slug, name, brands!inner ( id, slug, name, cup_sizes ) ) ),
+         series!inner ( *, sections!inner ( id, slug, name, brands!inner ( id, slug, name, cup_sizes ) ) ),
          recipes (
            *,
            tea:ingredients!recipes_tea_ingredient_id_fkey ( id, name ),
