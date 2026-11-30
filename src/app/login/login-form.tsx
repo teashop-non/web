@@ -8,10 +8,10 @@ export function LoginForm({ next }: { next: string }) {
   return (
     <form action={action} className="form">
       <input type="hidden" name="next" value={next} />
-      <input name="email" type="email" placeholder="公司 email" autoComplete="email" required />
-      <input name="password" type="password" placeholder="密碼" autoComplete="current-password" required />
+      <input className="form-input" name="email" type="email" placeholder="公司 email" autoComplete="email" required />
+      <input className="form-input" name="password" type="password" placeholder="密碼" autoComplete="current-password" required />
       {state.error && <p className="error">{state.error}</p>}
-      <button className="btn" disabled={pending}>{pending ? "登入中…" : "登入"}</button>
+      <button className="btn primary" style={{ padding: "9px 14px" }} disabled={pending}>{pending ? "登入中…" : "登入"}</button>
     </form>
   );
 }

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { dbError, fail, guardEditor, isFailure, ok, type ActionResult } from "./result";
 import {
@@ -124,6 +125,21 @@ export async function restoreRecipeVersion(raw: { id: string }): Promise<ActionR
 
   const { error: e3 } = await supabase.from("recipes").update({ is_current: true }).eq("id", target.id);
   if (e3) return dbError(e3);
+
+  revalidatePath("/", "layout");
+  return ok(undefined);
+}
+
+const imageSchema = z.object({ id: z.uuid(), image_path: z.string().min(1).nullable() });
+
+/** 只換品項主圖 (上傳完 Storage 後呼叫) */
+export async function setDrinkImage(raw: { id: string; image_path: string | null }): Promise<ActionResult> {
+  const g = await guardEditor(imageSchema, raw);
+  if (isFailure(g)) return g;
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("drinks").update({ image_path: g.input.image_path }).eq("id", g.input.id);
+  if (error) return dbError(error);
 
   revalidatePath("/", "layout");
   return ok(undefined);

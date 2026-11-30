@@ -1,0 +1,51 @@
+import Link from "next/link";
+import { Shell } from "@/components/shell";
+import { requireEditorPage } from "@/lib/auth";
+import { getDrinkDetail, getIngredientLibrary, getMarkets } from "@/lib/queries/catalog";
+import { getBrandSeriesOptions } from "@/lib/queries/edit";
+import { signMediaUrls } from "@/lib/storage.server";
+import { DrinkForm } from "../drink-form";
+import { DrinkImageUpload } from "../image-upload";
+import { RecipeEditor } from "../recipe-editor";
+import { LaunchesEditor } from "../launches-editor";
+import { AssetsEditor } from "../assets-editor";
+
+export default async function EditDrinkPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireEditorPage();
+  const { id } = await params;
+  const { drink } = await getDrinkDetail(id);
+  const brand = drink.series.sections.brands;
+  const [options, markets, library, urls] = await Promise.all([
+    getBrandSeriesOptions(brand.id),
+    getMarkets(brand.id),
+    getIngredientLibrary(),
+    signMediaUrls([drink.image_path, ...drink.assets.map((a) => a.storage_path)]),
+  ]);
+
+  const { series, recipes, launches, assets, ...base } = drink;
+
+  return (
+    <Shell brandSlug={brand.slug} tab="edit">
+      <div className="crumbs">
+        <Link href={`/${brand.slug}`}>{brand.name}</Link> / <Link href={`/edit/series/${series.id}`}>{series.name}</Link> / {drink.name}
+      </div>
+      <DrinkForm initial={base} seriesOptions={options} cancelHref={`/edit/series/${series.id}`} />
+      <DrinkImageUpload drinkId={drink.id} url={drink.image_path ? urls[drink.image_path] ?? null : null} />
+      <RecipeEditor
+        drinkId={drink.id}
+        cupSizes={brand.cup_sizes}
+        recipes={recipes.map(({ tea: _t, recipe_items, ...r }) => ({
+          ...r,
+          recipe_items: recipe_items.map(({ ingredients: _i, units: _u, ...it }) => it),
+        }))}
+        library={library}
+      />
+      <LaunchesEditor
+        drinkId={drink.id}
+        launches={launches.map(({ markets: _m, sales_stats: _s, ...l }) => l)}
+        markets={markets}
+      />
+      <AssetsEditor drinkId={drink.id} assets={assets} urls={urls} />
+    </Shell>
+  );
+}

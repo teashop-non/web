@@ -44,10 +44,14 @@ export async function getBrandCatalog(slug: string) {
     .select(
       `id, slug, name, name_en, is_shared, sort_order,
        series (
-         id, name, name_en, theme_tag, okr_year, origin_type, origin_note, status, cover_path, sort_order,
+         id, name, name_en, theme_tag, okr_year, origin_type, origin_note, common_notes, status, cover_path, sort_order,
          drinks (
-           id, code, name, name_en, flavor, mouthfeel, visual, status, image_path, sort_order,
-           launches ( id, launch_date, status, markets ( code, name ) )
+           id, code, name, name_en, flavor, mouthfeel, visual, pitch, status, image_path, sort_order,
+           launches (
+             id, kind, launch_date, end_date, status, price, cost,
+             markets ( code, name ),
+             sales_stats ( period_days, cups )
+           )
          )
        )`,
     )
@@ -84,7 +88,7 @@ export async function getDrinkDetail(drinkId: string) {
       .from("drinks")
       .select(
         `*,
-         series!inner ( *, sections!inner ( id, name, brands!inner ( id, slug, name, cup_sizes ) ) ),
+         series!inner ( *, sections!inner ( id, slug, name, brands!inner ( id, slug, name, cup_sizes ) ) ),
          recipes (
            *,
            tea:ingredients!recipes_tea_ingredient_id_fkey ( id, name ),

@@ -1,0 +1,80 @@
+import Link from "next/link";
+import { canEdit, requireUser } from "@/lib/auth";
+import { getBrands } from "@/lib/queries/catalog";
+import { signOut } from "@/app/login/actions";
+
+export type ShellTab = "products" | "launches" | "edit" | "ingredients";
+
+/**
+ * 全站外框: 上方導覽 + (選填) 左側欄。
+ * 依 brandSlug 切換整組配色 (data-brand)。
+ */
+export async function Shell({
+  brandSlug,
+  tab,
+  sidebar,
+  children,
+}: {
+  brandSlug: string;
+  tab: ShellTab;
+  sidebar?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const [profile, brands] = await Promise.all([requireUser(), getBrands()]);
+  const editor = canEdit(profile);
+  const name = profile.display_name || profile.email;
+  const roleLabel = profile.role === "admin" ? "管理員" : editor ? "編輯者" : "瀏覽者";
+  const brand = brands.find((b) => b.slug === brandSlug) ?? brands[0];
+
+  return (
+    <div className="shell" data-brand={brand?.slug ?? "sanqian"}>
+      <nav className="nav">
+        <Link href={`/${brand?.slug ?? ""}`} className="nav-logo">
+          <span>🌿</span>
+          <span className="txt">研發資料庫</span>
+        </Link>
+        <div className="nav-tabs">
+          <Link href={`/${brand.slug}`} className={`nav-tab ${tab === "products" ? "active" : ""}`}>
+            產品<span className="en">&nbsp;Products</span>
+          </Link>
+          <Link href={`/${brand.slug}/launches`} className={`nav-tab ${tab === "launches" ? "active" : ""}`}>
+            上市排程<span className="en">&nbsp;Launch plan</span>
+          </Link>
+          <Link href={`/ingredients?brand=${brand.slug}`} className={`nav-tab ${tab === "ingredients" ? "active" : ""}`}>
+            原料庫
+          </Link>
+          {editor && (
+            <Link href={`/edit/series/new?brand=${brand.slug}`} className={`nav-tab ${tab === "edit" ? "active" : ""}`}>
+              編輯 / 新增
+            </Link>
+          )}
+        </div>
+        <div className="nav-right">
+          {editor && (
+            <Link href={`/edit/series/new?brand=${brand.slug}`} className="nav-add-btn">
+              ＋ 新增系列
+            </Link>
+          )}
+          <details className="nav-menu">
+            <summary className="nav-avatar" title={name}>
+              {name.slice(0, 1).toUpperCase()}
+            </summary>
+            <div className="nav-menu-pop">
+              <div className="who">
+                <b>{name}</b>
+                {roleLabel}
+              </div>
+              <form action={signOut}>
+                <button type="submit">登出</button>
+              </form>
+            </div>
+          </details>
+        </div>
+      </nav>
+      <div className="layout">
+        {sidebar}
+        <main className={`main ${sidebar ? "" : "full"}`}>{children}</main>
+      </div>
+    </div>
+  );
+}

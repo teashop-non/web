@@ -1,75 +1,175 @@
-import { getBrand } from "@/lib/queries/catalog";
-import {
-  getLaunchSchedule,
-  groupByMonth,
-  monthlyCounts,
-  summarizeLaunches,
-} from "@/lib/queries/launches";
+import Link from "next/link";
+import { Shell } from "@/components/shell";
+import { BrandSidebar } from "@/components/brand-sidebar";
+import { canEdit, getCurrentProfile } from "@/lib/auth";
+import { getBrand, getMarkets } from "@/lib/queries/catalog";
+import { getLaunchSchedule, groupByMonth, monthlyCounts, summarizeLaunches } from "@/lib/queries/launches";
+import { signMediaUrls } from "@/lib/storage.server";
+import { LAUNCH_KIND, LAUNCH_STATUS, badgeClass, formatDay, formatMonth, formatNum, placeholderClass } from "@/lib/labels";
+import { SalesButton } from "./sales-modal";
 
-/** 上市排程: 數字卡 + 月份 bar chart + 依月份分組列表 */
+type SP = { market?: string; when?: string; month?: string; q?: string };
+
+/** 上市排程: 數字卡 + 未來 12 個月長條圖 + 依月份分組列表 */
 export default async function LaunchesPage({
   params,
   searchParams,
 }: {
   params: Promise<{ brand: string }>;
-  searchParams: Promise<{ market?: string; q?: string }>;
+  searchParams: Promise<SP>;
 }) {
   const { brand: slug } = await params;
-  const { market, q } = await searchParams;
+  const sp = await searchParams;
   const brand = await getBrand(slug);
+  const [markets, all, profile] = await Promise.all([
+    getMarkets(brand.id),
+    getLaunchSchedule({ brandSlug: brand.slug, marketCode: sp.market, q: sp.q }),
+    getCurrentProfile(),
+  ]);
+  const editor = canEdit(profile);
 
-  const rows = await getLaunchSchedule({ brandSlug: brand.slug, marketCode: market, q });
-  const summary = summarizeLaunches(rows);
-  const months = monthlyCounts(rows);
+  const today = new Date().toISOString().slice(0, 10);
+  const when = sp.when === "upcoming" || sp.when === "live" ? sp.when : "all";
+  const byWhen = all.filter((r) => {
+    if (when === "live") return r.status === "live";
+    if (when === "upcoming") return r.status === "planning" || !r.launch_date || r.launch_date >= today;
+    return true;
+  });
+  const rows = sp.month ? byWhen.filter((r) => r.launch_month?.startsWith(sp.month!)) : byWhen;
+
+  const summary = summarizeLaunches(all);
+  const months = monthlyCounts(byWhen);
   const max = Math.max(1, ...months.map((m) => m.count));
+  const images = await signMediaUrls(rows.map((r) => r.drink_image_path));
+
+  const qs = (patch: Partial<SP>) => {
+    const merged = { market: sp.market, when, month: sp.month, ...patch };
+    const p = new URLSearchParams();
+    if (merged.market) p.set("market", merged.market);
+    if (merged.when && merged.when !== "all") p.set("when", merged.when);
+    if (merged.month) p.set("month", merged.month);
+    const s = p.toString();
+    return `/${brand.slug}/launches${s ? `?${s}` : ""}`;
+  };
 
   return (
-    <main className="container" style={{ display: "grid", gap: 16, paddingBottom: 48 }}>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12 }}>
-        <Stat n={summary.total} label="檔期" />
-        <Stat n={summary.next30} label="30 天內" />
-        <Stat n={summary.planning} label="規劃中" />
-        <Stat n={summary.live} label="已上市" />
-        <Stat n={summary.avgMargin === null ? "—" : `${summary.avgMargin}%`} label="平均毛利率" />
+    <Shell brandSlug={brand.slug} tab="launches" sidebar={<BrandSidebar brandSlug={brand.slug} sections={[]} basePath="/launches" />}>
+      <div className="kpi-strip">
+        <div className="kpi-card hl"><div className="kpi-num">{summary.total}</div><div className="kpi-label">檔期 Launches</div></div>
+        <div className="kpi-card"><div className="kpi-num">{summary.next30}</div><div className="kpi-label">30 天內</div></div>
+        <div className="kpi-card"><div className="kpi-num">{summary.planning}</div><div className="kpi-label">規劃中</div></div>
+        <div className="kpi-card"><div className="kpi-num">{summary.live}</div><div className="kpi-label">已上市 Live</div></div>
+        <div className="kpi-card"><div className="kpi-num">{summary.avgMargin === null ? "—" : `${summary.avgMargin}%`}</div><div className="kpi-label">平均毛利率</div></div>
       </div>
 
-      <div className="card" style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 160 }}>
-        {months.map((m) => (
-          <div key={m.month} style={{ flex: 1, textAlign: "center", fontSize: 12 }}>
-            <div>{m.count || ""}</div>
-            <div style={{ height: (m.count / max) * 100, background: "var(--accent)", borderRadius: 2 }} />
-            <div className="muted">{Number(m.month.slice(5))}月</div>
-          </div>
-        ))}
+      <div className="page-head">
+        <div>
+          <div className="page-title">上市排程 Launch plan</div>
+          <div className="page-sub">{brand.name} · 依上市日期排列</div>
+        </div>
+        <div className="filter-row">
+          <Link href={qs({ market: undefined })} className={`filter-pill ${!sp.market ? "on" : ""}`}>全部市場</Link>
+          {markets.map((m) => (
+            <Link key={m.code} href={qs({ market: m.code })} className={`filter-pill ${sp.market === m.code ? "on" : ""}`}>{m.name}</Link>
+          ))}
+        </div>
       </div>
+
+      <div className="filter-row" style={{ marginBottom: 16 }}>
+        <Link href={qs({ when: "all" })} className={`filter-pill ${when === "all" ? "on" : ""}`}>全部時段</Link>
+        <Link href={qs({ when: "upcoming" })} className={`filter-pill ${when === "upcoming" ? "on" : ""}`}>即將上市</Link>
+        <Link href={qs({ when: "live" })} className={`filter-pill ${when === "live" ? "on" : ""}`}>已上市</Link>
+        {sp.month && <Link href={qs({ month: undefined })} className="filter-pill on">{formatMonth(sp.month)} ✕</Link>}
+      </div>
+
+      <div className="bar-chart-wrap">
+        <div className="bar-chart-title">
+          <span>未來 12 個月檔期數 · Launches per month（點月份篩選）</span>
+        </div>
+        <div className="bar-chart">
+          {months.map((m) => (
+            <Link
+              key={m.month}
+              href={qs({ month: sp.month === m.month ? undefined : m.month })}
+              className={`bar-col ${sp.month && sp.month !== m.month ? "dim" : ""}`}
+              title={`${formatMonth(m.month)}：${m.count} 檔`}
+            >
+              <span className="bar-num">{m.count || ""}</span>
+              <span className="bar-wrap">
+                <span className={`bar ${m.count ? "" : "zero"}`} style={{ height: m.count ? `${(m.count / max) * 100}%` : 3 }} />
+              </span>
+              <span className="bar-label">{m.month.endsWith("-01") ? `${m.month.slice(2, 4)}/1月` : `${Number(m.month.slice(5))}月`}</span>
+            </Link>
+          ))}
+        </div>
+      </div>
+
+      {rows.length === 0 && <div className="empty-state">沒有符合條件的檔期{editor ? "。到品項的編輯頁可以新增上市紀錄。" : ""}</div>}
 
       {groupByMonth(rows).map((g) => (
-        <section key={g.month}>
-          <h4>{g.month === "unscheduled" ? "未排日期" : `${g.month.slice(0, 4)} 年 ${Number(g.month.slice(5))} 月`} — {g.items.length} 檔</h4>
-          <table>
-            <tbody>
-              {g.items.map((r) => (
-                <tr key={r.launch_id}>
-                  <td>{r.launch_date ?? "—"}</td>
-                  <td>{r.drink_name}<div className="muted">{r.series_name}</div></td>
-                  <td>{r.market_name}</td>
-                  <td>{r.status}</td>
-                  <td>30 天 {r.cups_30 ?? "—"} 杯 / 60 天 {r.cups_60 ?? "—"} 杯</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
+        <div key={g.month} className="sched-group">
+          <div className="sched-month-label">
+            {g.month === "unscheduled" ? "日期未定" : formatMonth(g.month)} — {g.items.length} 檔
+          </div>
+          {g.items.map((r) => {
+            const day = r.launch_date ? formatDay(r.launch_date) : null;
+            const subtitle = `${r.series_name} · ${r.market_name}${r.kind === "export" ? " 出口" : ""}`;
+            return (
+              <div key={r.launch_id} className="sched-item">
+                <div className="sched-date">
+                  <div className="sched-day">{day?.md ?? "—"}</div>
+                  <div className="sched-dow">{day?.dow ?? "未定"}</div>
+                </div>
+                {r.drink_image_path && images[r.drink_image_path] ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className="sched-thumb" src={images[r.drink_image_path]} alt="" />
+                ) : (
+                  <div className={`sched-thumb ${placeholderClass(r.drink_id!)}`}>{r.drink_name?.slice(0, 1)}</div>
+                )}
+                <div className="sched-info">
+                  <Link href={`/drinks/${r.drink_id}`} className="sched-name">{r.drink_name}</Link>
+                  <div className="sched-name-en">{r.series_name}{r.campaign ? ` · ${r.campaign}` : ""}</div>
+                  <div className="sched-tags">
+                    <span className="sched-tag brand">{r.brand_name}</span>
+                    <span className="sched-tag">{r.market_name}</span>
+                    {r.kind === "export" && <span className="sched-tag export">{LAUNCH_KIND.export}</span>}
+                    {r.end_date ? <span className="sched-tag">至 {r.end_date.replaceAll("-", "/")}</span> : r.status === "live" ? <span className="sched-tag">常態</span> : null}
+                  </div>
+                  {(r.cups_30 !== null || r.cups_60 !== null) && (
+                    <div className="sched-sales">
+                      30 天 <strong>{formatNum(r.cups_30)}</strong> 杯{r.share_30 !== null && ` (${r.share_30}%)`}　
+                      60 天 <strong>{formatNum(r.cups_60)}</strong> 杯{r.share_60 !== null && ` (${r.share_60}%)`}
+                    </div>
+                  )}
+                </div>
+                <div className="sched-right">
+                  <div className="sched-pricing">
+                    定價 <b>{r.price !== null ? `${r.currency ?? ""} ${formatNum(r.price)}` : "—"}</b>
+                    {r.margin_pct !== null && <div>毛利率 {r.margin_pct}%</div>}
+                  </div>
+                  <span className={`status-badge ${badgeClass(r.status!)}`}>{LAUNCH_STATUS[r.status!]}</span>
+                  {editor && (
+                    <div style={{ display: "flex", gap: 6 }}>
+                      <Link href={`/edit/drinks/${r.drink_id}#launches`} className="btn sm">編輯</Link>
+                      {(r.status === "live" || r.status === "ended") && (
+                        <SalesButton
+                          launchId={r.launch_id!}
+                          title={`${r.drink_name}`}
+                          subtitle={subtitle}
+                          initial={{
+                            cups30: r.cups_30, share30: r.share_30, cups60: r.cups_60, share60: r.share_60,
+                            price: r.price, cost: r.cost,
+                          }}
+                        />
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
       ))}
-    </main>
-  );
-}
-
-function Stat({ n, label }: { n: number | string; label: string }) {
-  return (
-    <div className="card">
-      <div style={{ fontSize: 28, fontWeight: 600 }}>{n}</div>
-      <div className="muted">{label}</div>
-    </div>
+    </Shell>
   );
 }

@@ -1,91 +1,206 @@
 import Link from "next/link";
+import { Shell } from "@/components/shell";
 import { canEdit, getCurrentProfile } from "@/lib/auth";
 import { getDrinkDetail } from "@/lib/queries/catalog";
 import { signMediaUrls } from "@/lib/storage.server";
+import {
+  ASSET_KIND,
+  CUP_SIZE,
+  LAUNCH_KIND,
+  LAUNCH_STATUS,
+  ORIGIN_TYPE,
+  PRODUCT_STATUS,
+  SERVE_TEMP,
+  badgeClass,
+  formatNum,
+  placeholderClass,
+} from "@/lib/labels";
 
 /** 品項完整頁 (瀏覽) */
 export default async function DrinkPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [{ drink, currentRecipes, mainIngredients }, profile] = await Promise.all([
+  const [{ drink, currentRecipes, pastRecipes, mainIngredients }, profile] = await Promise.all([
     getDrinkDetail(id),
     getCurrentProfile(),
   ]);
-  const brand = drink.series.sections.brands;
-  const images = await signMediaUrls([drink.image_path, ...drink.assets.map((a) => a.storage_path)]);
+  const series = drink.series;
+  const brand = series.sections.brands;
+  const urls = await signMediaUrls([drink.image_path, ...drink.assets.map((a) => a.storage_path)]);
+  const editor = canEdit(profile);
+  const isLive = drink.launches.some((l) => l.status === "live");
 
   return (
-    <div data-brand={brand.slug}>
-      <main className="container" style={{ display: "grid", gap: 16, padding: "24px 16px 48px" }}>
-        <div className="muted">
-          <Link href={`/${brand.slug}`}>{brand.name}</Link> / {drink.series.sections.name} / {drink.series.name}
-        </div>
-        <h1 style={{ margin: 0 }}>{drink.name}</h1>
-        {canEdit(profile) && <span className="chip">可編輯 (編輯頁待前端實作)</span>}
-        {drink.image_path && images[drink.image_path] && (
+    <Shell brandSlug={brand.slug} tab="products">
+      <div className="crumbs">
+        <Link href={`/${brand.slug}`}>{brand.name}</Link> /{" "}
+        <Link href={`/${brand.slug}?section=${series.sections.slug}`}>{series.sections.name}</Link> / {series.name}
+      </div>
+
+      <div className="detail-hero">
+        {drink.image_path && urls[drink.image_path] ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={images[drink.image_path]} alt={drink.name} style={{ maxWidth: 360, borderRadius: "var(--radius)" }} />
+          <img className="detail-hero-img" src={urls[drink.image_path]} alt={drink.name} />
+        ) : (
+          <div className={`detail-hero-img ${placeholderClass(drink.id)}`}>{drink.name.slice(0, 1)}</div>
         )}
+        <div style={{ flex: 1, minWidth: 240 }}>
+          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            <h1 style={{ fontSize: 24, lineHeight: 1.3 }}>{drink.name}</h1>
+            <span className={`status-badge ${badgeClass(isLive ? "live" : drink.status)}`}>
+              {isLive ? "已上市" : PRODUCT_STATUS[drink.status]}
+            </span>
+            {editor && <Link href={`/edit/drinks/${drink.id}`} className="btn sm" style={{ marginLeft: "auto" }}>編輯</Link>}
+          </div>
+          {drink.name_en && <div className="muted" style={{ fontSize: 14 }}>{drink.name_en}</div>}
+          <div className="muted" style={{ margin: "4px 0 14px" }}>
+            {series.name}
+            {drink.code && ` · ${drink.code}`}
+            {series.origin_type && ` · 緣由：${ORIGIN_TYPE[series.origin_type]}`}
+            {series.origin_note && `（${series.origin_note}）`}
+          </div>
+          {drink.pitch ? (
+            <div className="pitch">
+              <div className="block-label">30 秒話術</div>
+              {drink.pitch}
+              {drink.pitch_en && <div className="muted" style={{ marginTop: 6, fontSize: 13 }}>{drink.pitch_en}</div>}
+            </div>
+          ) : (
+            <div className="muted">尚未填寫 30 秒話術</div>
+          )}
+        </div>
+      </div>
 
-        <section className="card">
-          <h3>飲品介紹</h3>
-          <p><b>風味</b> {drink.flavor ?? "—"}</p>
-          <p><b>口感</b> {drink.mouthfeel ?? "—"}</p>
-          <p><b>視覺</b> {drink.visual ?? "—"}</p>
-          <p><b>30 秒話術</b> {drink.pitch ?? "—"}</p>
-        </section>
+      <div className="detail-grid" style={{ marginBottom: 16 }}>
+        <div className="detail-cell"><div className="block-label">風味</div><div className="block-text">{drink.flavor || "—"}</div></div>
+        <div className="detail-cell"><div className="block-label">口感</div><div className="block-text">{drink.mouthfeel || "—"}</div></div>
+        <div className="detail-cell"><div className="block-label">視覺</div><div className="block-text">{drink.visual || "—"}</div></div>
+      </div>
 
-        <section className="card">
-          <h3>主要原物料</h3>
-          {mainIngredients.map((m) => (
-            <span key={m.ingredient_id} className="chip" style={{ marginRight: 6 }}>{m.ingredient_name}</span>
-          ))}
-        </section>
+      {(series.common_notes || drink.prep_notes) && (
+        <div className="form-section">
+          <div className="form-section-title">製作特別注意事項</div>
+          {series.common_notes && <div className="block-text" style={{ marginBottom: 6 }}><strong>系列共通：</strong>{series.common_notes}</div>}
+          {drink.prep_notes && <div className="block-text"><strong>這個品項：</strong>{drink.prep_notes}</div>}
+        </div>
+      )}
 
-        {currentRecipes.map((r) => (
-          <section key={r.id} className="card">
-            <h3>劑量表 · {r.cup_size === "STD" ? "標準杯" : `${r.cup_size} 杯`}{r.temp !== "any" && ` · ${r.temp === "ice" ? "冰" : "熱"}`} · v{r.version}</h3>
-            {(r.tea_grams || r.water_ml) && (
-              <p className="muted">
-                淬茶：{r.tea?.name ?? "茶葉"} {r.tea_grams ?? "—"}g / 水 {r.water_ml ?? "—"}ml / {r.water_temp_c ?? "—"}°C / {r.steep_seconds ? `${Math.round(r.steep_seconds / 60)} 分` : "—"}
-              </p>
-            )}
-            <table>
-              <thead><tr><th>原料</th><th>份量</th><th>步驟</th><th>備註</th></tr></thead>
+      <div className="form-section">
+        <div className="form-section-title">主要原物料</div>
+        {mainIngredients.length ? (
+          <div className="ing-chips">
+            {mainIngredients.map((m) => (
+              <Link key={m.ingredient_id} href={`/ingredients?brand=${brand.slug}&id=${m.ingredient_id}`} className="ing-chip">
+                {m.ingredient_name}
+                {m.origin && <small>{m.origin}</small>}
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <div className="form-hint">在劑量表把原料勾成「主要」，就會自動列在這裡。</div>
+        )}
+      </div>
+
+      {currentRecipes.length === 0 && (
+        <div className="form-section"><div className="form-section-title">劑量表</div><div className="form-hint">還沒有劑量表。</div></div>
+      )}
+      {currentRecipes.map((r) => (
+        <div key={r.id} className="form-section">
+          <div className="form-section-title">
+            <span>
+              劑量表 — {CUP_SIZE[r.cup_size]}
+              {r.temp !== "any" && ` ${SERVE_TEMP[r.temp]}`} · v{r.version}
+              {r.effective_date && ` · ${r.effective_date} 生效`}
+            </span>
+            {pastRecipes.some((p) => p.cup_size === r.cup_size && p.temp === r.temp) && <span className="muted">有舊版本</span>}
+          </div>
+          {(r.tea_grams || r.water_ml || r.water_temp_c || r.steep_seconds) && (
+            <div className="brew">
+              <span>淬茶：<b>{r.tea?.name ?? "—"}</b></span>
+              <span>茶葉 <b>{r.tea_grams ?? "—"}</b> g</span>
+              <span>水 <b>{r.water_ml ?? "—"}</b> ml</span>
+              <span>水溫 <b>{r.water_temp_c ?? "—"}</b> °C</span>
+              <span>浸泡 <b>{r.steep_seconds ? `${Math.floor(r.steep_seconds / 60)}′${String(r.steep_seconds % 60).padStart(2, "0")}″` : "—"}</b></span>
+              {r.brew_notes && <span>{r.brew_notes}</span>}
+            </div>
+          )}
+          <div className="table-wrap">
+            <table className="data">
+              <thead><tr><th>#</th><th>原料</th><th>份量</th><th>步驟</th><th>備註</th></tr></thead>
               <tbody>
-                {r.recipe_items.map((it) => (
+                {r.recipe_items.map((it, i) => (
                   <tr key={it.id}>
-                    <td>{it.ingredients.name}{it.is_main && " ★"}</td>
-                    <td>{it.amount ?? "—"} {it.units.label}</td>
+                    <td className="muted">{i + 1}</td>
+                    <td>{it.ingredients.name}{it.is_main && <span className="m-tag" style={{ marginLeft: 6 }}>主要</span>}</td>
+                    <td style={{ fontVariantNumeric: "tabular-nums" }}>{it.amount ?? "—"} {it.units.label}</td>
                     <td>{it.step ?? ""}</td>
-                    <td>{it.note ?? ""}</td>
+                    <td className="muted">{it.note ?? ""}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </section>
-        ))}
+          </div>
+          {r.notes && <p className="block-text" style={{ marginTop: 8 }}>{r.notes}</p>}
+        </div>
+      ))}
 
-        <section className="card">
-          <h3>上市紀錄與銷量</h3>
-          <table>
-            <thead><tr><th>市場</th><th>上市日</th><th>30 天</th><th>60 天</th></tr></thead>
-            <tbody>
-              {drink.launches.map((l) => {
-                const s30 = l.sales_stats.find((s) => s.period_days === 30);
-                const s60 = l.sales_stats.find((s) => s.period_days === 60);
-                return (
-                  <tr key={l.id}>
-                    <td>{l.markets.name}</td>
-                    <td>{l.launch_date ?? "未定"}</td>
-                    <td>{s30 ? `${s30.cups ?? "—"} 杯 / ${s30.share_pct ?? "—"}%` : "—"}</td>
-                    <td>{s60 ? `${s60.cups ?? "—"} 杯 / ${s60.share_pct ?? "—"}%` : "—"}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </section>
-      </main>
-    </div>
+      <div className="form-section">
+        <div className="form-section-title">上市區域、日期與銷量</div>
+        {drink.launches.length === 0 ? (
+          <div className="form-hint">還沒有上市紀錄。</div>
+        ) : (
+          <div className="table-wrap">
+            <table className="data">
+              <thead>
+                <tr><th>市場</th><th>類型</th><th>日期</th><th>狀態</th><th>30 天</th><th>60 天</th><th>定價</th></tr>
+              </thead>
+              <tbody>
+                {drink.launches.map((l) => {
+                  const s30 = l.sales_stats.find((s) => s.period_days === 30);
+                  const s60 = l.sales_stats.find((s) => s.period_days === 60);
+                  const fmt = (s?: { cups: number | null; share_pct: number | null }) =>
+                    s ? `${formatNum(s.cups)} 杯${s.share_pct !== null ? ` / ${s.share_pct}%` : ""}` : "—";
+                  return (
+                    <tr key={l.id}>
+                      <td>{l.markets.name}</td>
+                      <td>{LAUNCH_KIND[l.kind]}</td>
+                      <td>{l.launch_date ?? "未定"}{l.end_date ? ` → ${l.end_date}` : ""}</td>
+                      <td><span className={`status-badge ${badgeClass(l.status)}`}>{LAUNCH_STATUS[l.status]}</span></td>
+                      <td>{fmt(s30)}</td>
+                      <td>{fmt(s60)}</td>
+                      <td>{l.price !== null ? `${l.currency ?? ""} ${formatNum(l.price)}` : "—"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {drink.assets.length > 0 && (
+        <div className="form-section">
+          <div className="form-section-title">產品素材</div>
+          <div className="asset-grid">
+            {drink.assets.map((a) => (
+              <div key={a.id} className="asset-card">
+                {a.storage_path && urls[a.storage_path] ? (
+                  <a href={urls[a.storage_path]} target="_blank" rel="noreferrer">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={urls[a.storage_path]} alt={a.title ?? ""} />
+                  </a>
+                ) : (
+                  <a className="asset-link" href={a.external_url ?? "#"} target="_blank" rel="noreferrer">開啟連結 ↗</a>
+                )}
+                <div className="meta">
+                  <b>{ASSET_KIND[a.kind]}</b>
+                  {a.title && <span className="muted">{a.title}</span>}
+                  {a.marketing_ok && <span className="m-tag">可給行銷使用</span>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </Shell>
   );
 }

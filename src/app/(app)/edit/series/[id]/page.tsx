@@ -1,0 +1,54 @@
+import Link from "next/link";
+import { Shell } from "@/components/shell";
+import { requireEditorPage } from "@/lib/auth";
+import { getSeriesForEdit } from "@/lib/queries/edit";
+import { signMediaUrls } from "@/lib/storage.server";
+import { PRODUCT_STATUS, badgeClass, placeholderClass } from "@/lib/labels";
+import { SeriesForm } from "../series-form";
+
+export default async function EditSeriesPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireEditorPage();
+  const { id } = await params;
+  const { series, brand, sections } = await getSeriesForEdit(id);
+  const images = await signMediaUrls(series.drinks.map((d) => d.image_path));
+  const { sections: _s, drinks, ...initial } = series;
+
+  return (
+    <Shell brandSlug={brand.slug} tab="edit">
+      <div className="crumbs">
+        <Link href={`/${brand.slug}`}>{brand.name}</Link> / 編輯系列
+      </div>
+      <SeriesForm
+        brandSlug={brand.slug}
+        brandName={brand.name}
+        sections={sections}
+        initial={initial}
+        drinkCount={drinks.length}
+      />
+
+      <div className="form-section" style={{ marginTop: 16 }}>
+        <div className="form-section-title">
+          品項（{drinks.length}）
+          <Link href={`/edit/drinks/new?series=${series.id}`} className="btn primary sm">＋ 新增品項</Link>
+        </div>
+        <div className="acc-items-scroll" style={{ padding: 0 }}>
+          {drinks.map((d) => (
+            <Link key={d.id} href={`/edit/drinks/${d.id}`} className="item-card">
+              {d.image_path && images[d.image_path] ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="item-img" src={images[d.image_path]} alt={d.name} />
+              ) : (
+                <div className={`item-img ${placeholderClass(d.id)}`}>{d.name.slice(0, 1)}</div>
+              )}
+              <div className="item-info">
+                <div className="item-name">{d.name}</div>
+                <span className={`status-badge ${badgeClass(d.status)}`}>{PRODUCT_STATUS[d.status]}</span>
+              </div>
+            </Link>
+          ))}
+          {drinks.length === 0 && <div className="muted">還沒有品項。品項是最後有劑量表的飲品，例如「鳳梨湯翠玉綠茶」。</div>}
+        </div>
+      </div>
+    </Shell>
+  );
+}

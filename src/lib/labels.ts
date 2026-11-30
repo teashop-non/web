@@ -1,0 +1,90 @@
+import type { Database } from "@/lib/database.types";
+
+type Enums = Database["public"]["Enums"];
+
+export const PRODUCT_STATUS: Record<Enums["product_status"], string> = {
+  draft: "草稿",
+  developing: "研發中",
+  ready: "待上市",
+  archived: "已下架",
+};
+
+export const LAUNCH_STATUS: Record<Enums["launch_status"], string> = {
+  planning: "規劃中",
+  live: "已上市",
+  ended: "已結束",
+  cancelled: "取消",
+};
+
+export const LAUNCH_KIND: Record<Enums["launch_kind"], string> = {
+  launch: "上市",
+  export: "出口",
+};
+
+export const ORIGIN_TYPE: Record<Enums["origin_type"], string> = {
+  agent_request: "代理商敲碗",
+  competitor_hit: "競品爆款",
+  optimization: "產品優化",
+  seasonal: "季節限定",
+  other: "其他",
+};
+
+export const CUP_SIZE: Record<Enums["cup_size"], string> = {
+  STD: "標準杯",
+  M: "中杯 M",
+  L: "大杯 L",
+};
+
+export const SERVE_TEMP: Record<Enums["serve_temp"], string> = {
+  any: "不分冰熱",
+  ice: "冰",
+  hot: "熱",
+};
+
+export const ASSET_KIND: Record<Enums["asset_kind"], string> = {
+  key_visual: "主視覺",
+  photo: "照片",
+  video: "影片",
+  print: "製作物",
+  social: "社群圖",
+  other: "其他",
+};
+
+/** 狀態 badge 的 css class */
+export function badgeClass(status: Enums["product_status"] | Enums["launch_status"] | "live"): string {
+  switch (status) {
+    case "live":
+      return "live";
+    case "developing":
+    case "planning":
+      return "dev";
+    case "ready":
+      return "ready";
+    default:
+      return status;
+  }
+}
+
+const DOW = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
+
+/** "2027-03-05" → { md: "03/05", dow: "週五" } */
+export function formatDay(date: string) {
+  const d = new Date(`${date}T00:00:00Z`);
+  return { md: `${date.slice(5, 7)}/${date.slice(8, 10)}`, dow: DOW[d.getUTCDay()] };
+}
+
+/** "2027-03" → "2027 年 3 月" */
+export function formatMonth(ym: string) {
+  return `${ym.slice(0, 4)} 年 ${Number(ym.slice(5, 7))} 月`;
+}
+
+export function formatNum(n: number | null | undefined) {
+  return n === null || n === undefined ? "—" : n.toLocaleString("en-US");
+}
+
+/** 沒圖片時的漸層底色，依 id 固定 */
+export function placeholderClass(id: string) {
+  let h = 0;
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return `g${h % 5}`;
+}
