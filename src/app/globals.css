@@ -295,6 +295,66 @@ img { display: block; max-width: 100%; }
 .form-error { color: var(--red); font-size: 12px; }
 .form-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); cursor: pointer; }
 
+/* 勾選 / 單選 pill (門市資訊的店別、通路、奉飲) */
+.check-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.check-pill {
+  display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; font-size: 13px; color: var(--text2);
+  background: var(--surface); border: 1px solid var(--border2); border-radius: var(--r-sm); cursor: pointer; user-select: none;
+}
+.check-pill:hover { border-color: var(--accent); }
+.check-pill.on { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); font-weight: 500; }
+.check-pill input { accent-color: var(--accent); margin: 0; }
+.form-block { margin-bottom: 16px; }
+.form-block:last-child { margin-bottom: 0; }
+.form-block > .form-label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--text); }
+.form-block-sub { font-size: 12px; color: var(--text3); margin: -8px 0 14px; }
+
+/* 可新增多筆的列 (Q&A、外送平台、優惠券) */
+.multi-rows { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.multi-row { display: grid; grid-template-columns: var(--cols) 34px; gap: 8px; align-items: center; }
+.multi-head { font-size: 11px; color: var(--text3); }
+.row-del {
+  width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border); background: var(--red-dim);
+  color: var(--red); cursor: pointer; font-size: 14px; line-height: 1;
+}
+.row-del:hover { border-color: var(--red); }
+
+/* 頁內目錄 (系列編輯頁) */
+.form-toc { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.form-toc a { font-size: 12px; padding: 5px 12px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text2); text-decoration: none; }
+.form-toc a:hover { border-color: var(--accent); color: var(--accent); }
+.form-section[id] { scroll-margin-top: 72px; }
+
+/* 品項的系列選擇: 先選產品線、再選系列 */
+.picker-step { font-size: 11px; color: var(--text3); margin: 0 0 6px; display: flex; align-items: center; gap: 6px; }
+.picker-step b { display: inline-flex; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 10px; align-items: center; justify-content: center; }
+.picker-lines { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.picker-line {
+  padding: 7px 14px; font-size: 13px; border: 1px solid var(--border2); border-radius: var(--r-sm);
+  background: var(--surface); color: var(--text2); cursor: pointer;
+}
+.picker-line small { margin-left: 6px; opacity: 0.65; font-size: 11px; }
+.picker-line.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.picker-series { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+.picker-serie {
+  text-align: left; padding: 8px 10px; font-size: 13px; border: 1px solid var(--border); border-radius: var(--r-sm);
+  background: var(--surface2); color: var(--text); cursor: pointer;
+}
+.picker-serie:hover { border-color: var(--accent); }
+.picker-serie.on { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); font-weight: 600; box-shadow: inset 0 0 0 1px var(--accent); }
+.picker-serie small { display: block; font-size: 10px; color: var(--text3); font-weight: 400; margin-top: 2px; }
+.picker-search { max-width: 260px; margin-bottom: 8px; }
+.picker-chosen { font-size: 12px; color: var(--text2); margin-top: 10px; }
+.picker-chosen b { color: var(--accent); }
+
+@media (max-width: 640px) {
+  .multi-row { grid-template-columns: 1fr 34px; }
+  .multi-row > :not(.row-del) { grid-column: 1; }
+  .multi-row > .row-del { grid-column: 2; grid-row: 1; }
+  .multi-head { display: none; }
+  .multi-rows .multi-row { padding-bottom: 10px; border-bottom: 1px dashed var(--border2); }
+}
+
 .seg { display: inline-flex; border: 1px solid var(--border2); border-radius: var(--r-sm); overflow: hidden; }
 .seg button { padding: 5px 12px; font-size: 12px; background: var(--surface); border: none; border-right: 1px solid var(--border2); color: var(--text2); cursor: pointer; }
 .seg button:last-child { border-right: none; }

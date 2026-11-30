@@ -91,3 +91,28 @@ export function placeholderClass(id: string) {
 
 /** 原料狀態 (對應原料庫 EXCEL 的「原料狀態」欄) */
 export const INGREDIENT_STATUS = ["正式物料", "研發候選", "待確認"] as const;
+
+// ---------------------------------------------------------------- 系列: 門市資訊 (Store kit)
+export const STORE_TYPE = {
+  direct: "直營門市",
+  franchise: "加盟門市",
+  department: "百貨櫃位",
+  transit: "交通據點",
+} as const;
+export type StoreType = keyof typeof STORE_TYPE;
+
+export const SALES_CHANNEL = {
+  dine_in: "內用",
+  takeaway: "外帶",
+  online_pickup: "線上自取",
+  uber_eats: "Uber Eats",
+  foodpanda: "foodpanda",
+  corporate: "企業訂單",
+} as const;
+export type SalesChannel = keyof typeof SALES_CHANNEL;
+
+export const SERVING_MODE = {
+  store: "由門市端決定",
+  hq: "品牌總部建議選項",
+} as const;
+export type ServingMode = keyof typeof SERVING_MODE;

@@ -50,20 +50,31 @@ export async function getSeriesBrand(seriesId: string) {
   return { series: data, brand: await getBrand(data.sections.brands.slug) };
 }
 
-/** 品項編輯時可選的系列 (同品牌) */
+/** 品項編輯時可選的系列 (同品牌)，依分區分組: 先選分區、再選系列 */
 const fetchSeriesOptions = cachedQuery("series-options", async (supabase, brandId: string) => {
   const { data, error } = await supabase
-    .from("series")
-    .select("id, name, sections!inner ( name, brand_id, sort_order )")
-    .eq("sections.brand_id", brandId)
-    .order("sort_order");
+    .from("sections")
+    .select("id, slug, name, sort_order, series ( id, name, status, okr_year, sort_order )")
+    .eq("brand_id", brandId)
+    .order("sort_order")
+    .order("sort_order", { referencedTable: "series" });
   if (error) throw error;
   return data;
 });
 
-export async function getBrandSeriesOptions(brandId: string) {
+export type SeriesPickerLine = {
+  id: string;
+  slug: string;
+  name: string;
+  series: { id: string; name: string; status: string; okr_year: number | null }[];
+};
+
+export async function getBrandSeriesOptions(brandId: string): Promise<SeriesPickerLine[]> {
   const data = await fetchSeriesOptions(brandId);
-  return data
-    .map((s) => ({ id: s.id, label: `${s.sections.name} / ${s.name}`, order: s.sections.sort_order }))
-    .sort((a, b) => a.order - b.order || a.label.localeCompare(b.label, "zh-Hant"));
+  return data.map((sec) => ({
+    id: sec.id,
+    slug: sec.slug,
+    name: sec.name,
+    series: sec.series.map(({ id, name, status, okr_year }) => ({ id, name, status, okr_year })),
+  }));
 }
