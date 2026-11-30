@@ -88,3 +88,6 @@ export function placeholderClass(id: string) {
   for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return `g${h % 5}`;
 }
+
+/** 原料狀態 (對應原料庫 EXCEL 的「原料狀態」欄) */
+export const INGREDIENT_STATUS = ["正式物料", "研發候選", "待確認"] as const;

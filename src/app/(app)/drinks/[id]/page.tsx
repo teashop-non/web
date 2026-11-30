@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Shell } from "@/components/shell";
 import { canEdit, getCurrentProfile } from "@/lib/auth";
-import { getDrinkDetail } from "@/lib/queries/catalog";
+import { getDrinkDetail, getSweetnessLevels } from "@/lib/queries/catalog";
 import { signMediaUrls } from "@/lib/storage.server";
 import {
   ASSET_KIND,
@@ -26,7 +26,10 @@ export default async function DrinkPage({ params }: { params: Promise<{ id: stri
   ]);
   const series = drink.series;
   const brand = series.sections.brands;
-  const urls = await signMediaUrls([drink.image_path, ...drink.assets.map((a) => a.storage_path)]);
+  const [urls, levels] = await Promise.all([
+    signMediaUrls([drink.image_path, ...drink.assets.map((a) => a.storage_path)]),
+    getSweetnessLevels(brand.id),
+  ]);
   const editor = canEdit(profile);
   const isLive = drink.launches.some((l) => l.status === "live");
 
@@ -129,6 +132,18 @@ export default async function DrinkPage({ params }: { params: Promise<{ id: stri
               <span>水溫 <b>{r.water_temp_c ?? "—"}</b> °C</span>
               <span>浸泡 <b>{r.steep_seconds ? `${Math.floor(r.steep_seconds / 60)}′${String(r.steep_seconds % 60).padStart(2, "0")}″` : "—"}</b></span>
               {r.brew_notes && <span>{r.brew_notes}</span>}
+            </div>
+          )}
+          {r.recipe_sweetness.length > 0 && (
+            <div className="brew">
+              <span>糖：<b>{r.sugar?.name ?? "—"}</b></span>
+              {levels
+                .filter((l) => r.recipe_sweetness.some((sw) => sw.level_id === l.id))
+                .map((l) => (
+                  <span key={l.id}>
+                    {l.name} <b>{r.recipe_sweetness.find((sw) => sw.level_id === l.id)?.amount}</b> {r.sugar_unit}
+                  </span>
+                ))}
             </div>
           )}
           <div className="table-wrap">
