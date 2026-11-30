@@ -81,11 +81,13 @@ function draftFrom(r?: EditorRecipe): Draft {
  */
 export function RecipeEditor({
   drinkId,
+  brandId,
   cupSizes,
   recipes,
   library,
 }: {
   drinkId: string;
+  brandId: string;
   cupSizes: Enums["cup_size"][];
   recipes: EditorRecipe[];
   library: Library;
@@ -160,6 +162,7 @@ export function RecipeEditor({
     start(async () => {
       const r = await saveIngredient({
         name: adding.name.trim(),
+        brand_id: brandId,
         category_id: adding.category_id || null,
         default_unit: adding.unit,
       });

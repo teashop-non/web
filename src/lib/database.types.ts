@@ -131,17 +131,23 @@ isOneToOne: false
                   ]
                 },"ingredients": {
                   Row: {
-                    "category_id": string | null,"created_at": string,"default_amount": number | null,"default_unit": string | null,"flavor": string | null,"id": string,"image_path": string | null,"is_active": boolean,"mouthfeel": string | null,"name": string,"name_en": string | null,"origin": string | null,"process": string | null,"storage_note": string | null,"supplier": string | null,"updated_at": string,"visual": string | null
+                    "brand_id": string | null,"category_id": string | null,"code": string | null,"created_at": string,"default_amount": number | null,"default_unit": string | null,"flavor": string | null,"flavor_source": string | null,"id": string,"image_path": string | null,"is_active": boolean,"kcal_per_100g": number | null,"main_source": string | null,"mouthfeel": string | null,"name": string,"name_en": string | null,"origin": string | null,"process": string | null,"status": string,"storage_note": string | null,"sugar_g_per_100g": number | null,"supplier": string | null,"updated_at": string,"visual": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "category_id"?: string | null,"created_at"?: string,"default_amount"?: number | null,"default_unit"?: string | null,"flavor"?: string | null,"id"?: string,"image_path"?: string | null,"is_active"?: boolean,"mouthfeel"?: string | null,"name": string,"name_en"?: string | null,"origin"?: string | null,"process"?: string | null,"storage_note"?: string | null,"supplier"?: string | null,"updated_at"?: string,"visual"?: string | null
+                    "brand_id"?: string | null,"category_id"?: string | null,"code"?: string | null,"created_at"?: string,"default_amount"?: number | null,"default_unit"?: string | null,"flavor"?: string | null,"flavor_source"?: string | null,"id"?: string,"image_path"?: string | null,"is_active"?: boolean,"kcal_per_100g"?: number | null,"main_source"?: string | null,"mouthfeel"?: string | null,"name": string,"name_en"?: string | null,"origin"?: string | null,"process"?: string | null,"status"?: string,"storage_note"?: string | null,"sugar_g_per_100g"?: number | null,"supplier"?: string | null,"updated_at"?: string,"visual"?: string | null
                   }
                   Update: {
-                    "category_id"?: string | null,"created_at"?: string,"default_amount"?: number | null,"default_unit"?: string | null,"flavor"?: string | null,"id"?: string,"image_path"?: string | null,"is_active"?: boolean,"mouthfeel"?: string | null,"name"?: string,"name_en"?: string | null,"origin"?: string | null,"process"?: string | null,"storage_note"?: string | null,"supplier"?: string | null,"updated_at"?: string,"visual"?: string | null
+                    "brand_id"?: string | null,"category_id"?: string | null,"code"?: string | null,"created_at"?: string,"default_amount"?: number | null,"default_unit"?: string | null,"flavor"?: string | null,"flavor_source"?: string | null,"id"?: string,"image_path"?: string | null,"is_active"?: boolean,"kcal_per_100g"?: number | null,"main_source"?: string | null,"mouthfeel"?: string | null,"name"?: string,"name_en"?: string | null,"origin"?: string | null,"process"?: string | null,"status"?: string,"storage_note"?: string | null,"sugar_g_per_100g"?: number | null,"supplier"?: string | null,"updated_at"?: string,"visual"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "ingredients_brand_id_fkey"
+      columns: ["brand_id"]
+isOneToOne: false
+      referencedRelation: "brands"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "ingredients_category_id_fkey"
       columns: ["category_id"]
 isOneToOne: false

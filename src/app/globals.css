@@ -310,6 +310,7 @@ img { display: block; max-width: 100%; }
   font-size: 12px; color: var(--text2); cursor: pointer; text-align: left;
 }
 .ing-chip:hover { border-color: var(--accent); color: var(--accent); }
+.ing-chip.pending { border-style: dashed; }
 .ing-chip.on { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); font-weight: 500; }
 .ing-chip small { display: block; font-size: 10px; opacity: 0.7; margin-top: 1px; font-weight: 400; }
 .ing-add { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border2); }

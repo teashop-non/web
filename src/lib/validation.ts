@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Constants } from "@/lib/database.types";
+import { INGREDIENT_STATUS } from "@/lib/labels";
 
 const E = Constants.public.Enums;
 
@@ -117,8 +118,15 @@ export type RecipeInput = z.input<typeof recipeSchema>;
 export const ingredientSchema = z.object({
   id: id.optional(),
   category_id: id.nullish().transform((v) => v ?? null),
+  brand_id: id.nullish().transform((v) => v ?? null),   // 空 = 兩品牌共用
+  code: optText,                                          // 編號分類，例如 A-O-T-0002
+  status: z.enum(INGREDIENT_STATUS).default("正式物料"),
   name,
   name_en: optText,
+  main_source: optText,
+  flavor_source: optText,
+  sugar_g_per_100g: optNum,
+  kcal_per_100g: optNum,
   default_unit: optText,
   default_amount: optNum,
   supplier: optText,

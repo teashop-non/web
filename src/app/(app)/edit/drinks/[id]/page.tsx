@@ -23,6 +23,13 @@ export default async function EditDrinkPage({ params }: { params: Promise<{ id: 
 
   const { series, recipes, launches, assets, ...base } = drink;
 
+  // 原料 chip 只列這個品牌的 + 兩品牌共用的；劑量表已經用到的原料一定保留
+  const usedIds = new Set(recipes.flatMap((r) => r.recipe_items.map((it) => it.ingredient_id)));
+  const brandLibrary = {
+    ...library,
+    ingredients: library.ingredients.filter((i) => !i.brand_id || i.brand_id === brand.id || usedIds.has(i.id)),
+  };
+
   return (
     <Shell brandSlug={brand.slug} tab="edit">
       <div className="crumbs">
@@ -32,12 +39,13 @@ export default async function EditDrinkPage({ params }: { params: Promise<{ id: 
       <DrinkImageUpload drinkId={drink.id} url={drink.image_path ? urls[drink.image_path] ?? null : null} />
       <RecipeEditor
         drinkId={drink.id}
+        brandId={brand.id}
         cupSizes={brand.cup_sizes}
         recipes={recipes.map(({ tea: _t, recipe_items, ...r }) => ({
           ...r,
           recipe_items: recipe_items.map(({ ingredients: _i, units: _u, ...it }) => it),
         }))}
-        library={library}
+        library={brandLibrary}
       />
       <LaunchesEditor
         drinkId={drink.id}

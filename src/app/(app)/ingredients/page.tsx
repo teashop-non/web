@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { Shell } from "@/components/shell";
 import { canEdit, getCurrentProfile } from "@/lib/auth";
-import { getIngredientDetail, getIngredientLibrary } from "@/lib/queries/catalog";
+import { getBrands, getIngredientDetail, getIngredientLibrary } from "@/lib/queries/catalog";
 import { IngredientForm } from "./ingredient-form";
 
-/** 原料庫 (全公司共用): chip 一覽 + 單一原料介紹 / 編輯 */
+/** 原料庫: 這個品牌的原料 + 兩品牌共用原料的 chip 一覽 + 單一原料介紹 / 編輯 */
 export default async function IngredientsPage({
   searchParams,
 }: {
@@ -12,14 +12,19 @@ export default async function IngredientsPage({
 }) {
   const sp = await searchParams;
   const brandSlug = sp.brand === "xiaopu" ? "xiaopu" : "sanqian";
-  const [{ categories, ingredients, units }, profile, detail] = await Promise.all([
+  const [{ categories, ingredients: all, units }, brands, profile, detail] = await Promise.all([
     getIngredientLibrary(),
+    getBrands(),
     getCurrentProfile(),
     sp.id ? getIngredientDetail(sp.id) : null,
   ]);
   const editor = canEdit(profile);
+  const brand = brands.find((b) => b.slug === brandSlug);
+  const ingredients = all.filter((i) => !i.brand_id || i.brand_id === brand?.id);
+  const brandName = (id: string | null) => (id ? brands.find((b) => b.id === id)?.name ?? "" : "兩品牌共用");
+  const brandOptions = brands.map((b) => ({ id: b.id, name: b.name }));
   const q = sp.q?.trim().toLowerCase() ?? "";
-  const visible = ingredients.filter((i) => !q || i.name.toLowerCase().includes(q));
+  const visible = ingredients.filter((i) => !q || i.name.toLowerCase().includes(q) || i.code?.toLowerCase().includes(q));
   const groups = [
     ...categories.map((c) => ({ id: c.id, name: c.name, items: visible.filter((i) => i.category_id === c.id) })),
     { id: "none", name: "未分類", items: visible.filter((i) => !i.category_id) },
@@ -32,35 +37,46 @@ export default async function IngredientsPage({
       <div className="page-head">
         <div>
           <div className="page-title">原料庫 Materials</div>
-          <div className="page-sub">兩個品牌共用 · {ingredients.length} 個原料 · 編輯劑量表時點 chip 就能帶入</div>
+          <div className="page-sub">{brand?.name} + 兩品牌共用 · {ingredients.length} 個原料 · 編輯劑量表時點 chip 就能帶入 · 虛線框 = 研發候選 / 待確認</div>
         </div>
         <div className="filter-row">
           <form action="/ingredients" style={{ display: "flex", gap: 6 }}>
             <input type="hidden" name="brand" value={brandSlug} />
-            <input className="form-input" style={{ width: 180, padding: "5px 10px" }} name="q" defaultValue={sp.q} placeholder="搜尋原料…" />
+            <input className="form-input" style={{ width: 180, padding: "5px 10px" }} name="q" defaultValue={sp.q} placeholder="搜尋原料或編號…" />
           </form>
           {editor && <Link href={href({ new: "1" })} className="btn primary sm">＋ 新增原料</Link>}
         </div>
       </div>
 
-      {editor && sp.new && <IngredientForm brandSlug={brandSlug} categories={categories} units={units} />}
+      {editor && sp.new && <IngredientForm brandSlug={brandSlug} defaultBrandId={brand?.id ?? null} brands={brandOptions} categories={categories} units={units} />}
 
       {detail && (
         editor && sp.edit ? (
-          <IngredientForm brandSlug={brandSlug} initial={detail.ingredient} categories={categories} units={units} />
+          <IngredientForm brandSlug={brandSlug} defaultBrandId={brand?.id ?? null} brands={brandOptions} initial={detail.ingredient} categories={categories} units={units} />
         ) : (
           <div className="form-section">
             <div className="form-section-title">
-              <span>{detail.ingredient.name}{detail.ingredient.name_en && ` · ${detail.ingredient.name_en}`}</span>
+              <span>
+                {detail.ingredient.code && <span style={{ color: "var(--text3)", fontWeight: 400, marginRight: 8 }}>{detail.ingredient.code}</span>}
+                {detail.ingredient.name}{detail.ingredient.name_en && ` · ${detail.ingredient.name_en}`}
+                {detail.ingredient.status !== "正式物料" && (
+                  <span className={`status-badge ${detail.ingredient.status === "研發候選" ? "dev" : "draft"}`} style={{ marginLeft: 8 }}>{detail.ingredient.status}</span>
+                )}
+              </span>
               <span style={{ display: "flex", gap: 6 }}>
                 {editor && <Link href={href({ id: detail.ingredient.id, edit: "1" })} className="btn sm">編輯</Link>}
                 <Link href={href({})} className="btn sm ghost">關閉</Link>
               </span>
             </div>
             <div className="detail-grid" style={{ marginBottom: 10 }}>
-              <div><div className="block-label">分類</div><div className="block-text">{detail.ingredient.ingredient_categories?.name ?? "未分類"}</div></div>
+              <div><div className="block-label">品牌 / 分類</div><div className="block-text">{brandName(detail.ingredient.brand_id)} · {detail.ingredient.ingredient_categories?.name ?? "未分類"}</div></div>
               <div><div className="block-label">產地 / 供應商</div><div className="block-text">{[detail.ingredient.origin, detail.ingredient.supplier].filter(Boolean).join(" · ") || "—"}</div></div>
               <div><div className="block-label">保存方式</div><div className="block-text">{detail.ingredient.storage_note || "—"}</div></div>
+            </div>
+            <div className="detail-grid" style={{ marginBottom: 10 }}>
+              <div><div className="block-label">主原料來源 / 風味原料來源</div><div className="block-text">{[detail.ingredient.main_source, detail.ingredient.flavor_source].filter(Boolean).join(" · ") || "—"}</div></div>
+              <div><div className="block-label">含糖量</div><div className="block-text">{detail.ingredient.sugar_g_per_100g !== null ? `${detail.ingredient.sugar_g_per_100g} g / 100g` : "—"}</div></div>
+              <div><div className="block-label">熱量</div><div className="block-text">{detail.ingredient.kcal_per_100g !== null ? `${detail.ingredient.kcal_per_100g} kcal / 100g` : "—"}</div></div>
             </div>
             <div style={{ marginBottom: 10 }}><div className="block-label">煮製 / 製程</div><div className="block-text">{detail.ingredient.process || "—"}</div></div>
             <div className="detail-grid" style={{ marginBottom: 10 }}>
@@ -84,7 +100,12 @@ export default async function IngredientsPage({
             <div className="form-section-title">{g.name}（{g.items.length}）</div>
             <div className="ing-chips">
               {g.items.map((i) => (
-                <Link key={i.id} href={href({ id: i.id })} className={`ing-chip ${sp.id === i.id ? "on" : ""}`}>
+                <Link
+                  key={i.id}
+                  href={href({ id: i.id })}
+                  className={`ing-chip ${sp.id === i.id ? "on" : ""} ${i.status !== "正式物料" ? "pending" : ""}`}
+                  title={[i.code, i.status !== "正式物料" ? i.status : null].filter(Boolean).join(" · ") || undefined}
+                >
                   {i.name}
                   {(i.default_amount !== null || i.default_unit) && <small>{i.default_amount ?? ""} {unitLabel(i.default_unit)}</small>}
                 </Link>

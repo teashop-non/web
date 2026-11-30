@@ -132,7 +132,7 @@ const fetchIngredientLibrary = cachedQuery("ingredient-library", async (supabase
     supabase.from("ingredient_categories").select("id, name").order("sort_order"),
     supabase
       .from("ingredients")
-      .select("id, name, name_en, category_id, default_unit, default_amount, image_path")
+      .select("id, name, name_en, category_id, brand_id, code, status, default_unit, default_amount, image_path")
       .eq("is_active", true)
       .order("name"),
     supabase.from("units").select("code, label").order("sort_order"),
