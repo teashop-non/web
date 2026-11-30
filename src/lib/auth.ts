@@ -1,7 +1,9 @@
 import "server-only";
 import { cache } from "react";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { VERIFIED_USER_HEADER, jwtSub } from "@/lib/supabase/verified-user";
 import type { Database } from "@/lib/database.types";
 
 export type AppRole = Database["public"]["Enums"]["app_role"];
@@ -10,8 +12,14 @@ export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 /** 目前登入者的 profile (同一個 request 內只查一次)。未登入回傳 null。 */
 export const getCurrentProfile = cache(async (): Promise<Profile | null> => {
   const supabase = await createClient();
-  const { data: claims } = await supabase.auth.getClaims();
-  const userId = claims?.claims?.sub;
+  // middleware 已驗證過這個 session 時直接沿用 (省一次 Auth 驗證)；
+  // 對不上 (例如 middleware 沒跑到) 才自己驗證
+  const verified = (await headers()).get(VERIFIED_USER_HEADER);
+  const { data: local } = await supabase.auth.getSession();
+  const userId =
+    verified && verified === jwtSub(local.session?.access_token)
+      ? verified
+      : (await supabase.auth.getClaims()).data?.claims?.sub;
   if (!userId) return null;
 
   const { data } = await supabase.from("profiles").select("*").eq("id", userId).single();

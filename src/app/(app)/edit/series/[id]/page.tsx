@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Shell } from "@/components/shell";
 import { requireEditorPage } from "@/lib/auth";
@@ -7,9 +8,8 @@ import { PRODUCT_STATUS, badgeClass, placeholderClass } from "@/lib/labels";
 import { SeriesForm } from "../series-form";
 
 export default async function EditSeriesPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireEditorPage();
   const { id } = await params;
-  const { series, brand, sections } = await getSeriesForEdit(id);
+  const [, { series, brand, sections }] = await Promise.all([requireEditorPage(), getSeriesForEdit(id)]);
   const images = await signMediaUrls(series.drinks.map((d) => d.image_path));
   const { sections: _s, drinks, ...initial } = series;
 
@@ -35,8 +35,7 @@ export default async function EditSeriesPage({ params }: { params: Promise<{ id:
           {drinks.map((d) => (
             <Link key={d.id} href={`/edit/drinks/${d.id}`} className="item-card">
               {d.image_path && images[d.image_path] ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img className="item-img" src={images[d.image_path]} alt={d.name} />
+                                <Image className="item-img" src={images[d.image_path]} alt={d.name} width={160} height={100} />
               ) : (
                 <div className={`item-img ${placeholderClass(d.id)}`}>{d.name.slice(0, 1)}</div>
               )}

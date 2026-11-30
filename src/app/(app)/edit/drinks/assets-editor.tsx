@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createAsset, deleteAsset, setAssetMarketing } from "@/lib/actions/assets";
@@ -49,8 +50,7 @@ export function AssetsEditor({ drinkId, assets, urls }: { drinkId: string; asset
           {assets.map((a) => (
             <div key={a.id} className="asset-card">
               {a.storage_path && urls[a.storage_path] ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={urls[a.storage_path]} alt={a.title ?? ""} />
+                                <Image src={urls[a.storage_path]} alt={a.title ?? ""} width={240} height={100} sizes="240px" />
               ) : (
                 <a className="asset-link" href={a.external_url ?? "#"} target="_blank" rel="noreferrer">開啟連結 ↗</a>
               )}

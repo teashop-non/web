@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Shell } from "@/components/shell";
 import { BrandSidebar } from "@/components/brand-sidebar";
@@ -121,8 +122,7 @@ export default async function LaunchesPage({
                   <div className="sched-dow">{day?.dow ?? "未定"}</div>
                 </div>
                 {r.drink_image_path && images[r.drink_image_path] ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img className="sched-thumb" src={images[r.drink_image_path]} alt="" />
+                                    <Image className="sched-thumb" src={images[r.drink_image_path]} alt="" width={52} height={52} />
                 ) : (
                   <div className={`sched-thumb ${placeholderClass(r.drink_id!)}`}>{r.drink_name?.slice(0, 1)}</div>
                 )}

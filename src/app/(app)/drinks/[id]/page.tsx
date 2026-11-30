@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Shell } from "@/components/shell";
 import { canEdit, getCurrentProfile } from "@/lib/auth";
@@ -38,8 +39,15 @@ export default async function DrinkPage({ params }: { params: Promise<{ id: stri
 
       <div className="detail-hero">
         {drink.image_path && urls[drink.image_path] ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className="detail-hero-img" src={urls[drink.image_path]} alt={drink.name} />
+                    <Image
+            className="detail-hero-img"
+            src={urls[drink.image_path]}
+            alt={drink.name}
+            width={220}
+            height={220}
+            sizes="(max-width: 768px) 100vw, 220px"
+            priority
+          />
         ) : (
           <div className={`detail-hero-img ${placeholderClass(drink.id)}`}>{drink.name.slice(0, 1)}</div>
         )}
@@ -185,8 +193,7 @@ export default async function DrinkPage({ params }: { params: Promise<{ id: stri
               <div key={a.id} className="asset-card">
                 {a.storage_path && urls[a.storage_path] ? (
                   <a href={urls[a.storage_path]} target="_blank" rel="noreferrer">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={urls[a.storage_path]} alt={a.title ?? ""} />
+                                        <Image src={urls[a.storage_path]} alt={a.title ?? ""} width={240} height={100} sizes="240px" />
                   </a>
                 ) : (
                   <a className="asset-link" href={a.external_url ?? "#"} target="_blank" rel="noreferrer">開啟連結 ↗</a>

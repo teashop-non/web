@@ -1,8 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { dbError, guardEditor, isFailure, ok, type ActionResult } from "./result";
+import { dbError, guardEditor, isFailure, ok, revalidateData, type ActionResult } from "./result";
 import { deleteSchema, ingredientSchema, type IngredientInput } from "@/lib/validation";
 
 /** 新增 / 編輯原料庫的一筆原料 (chip) */
@@ -18,7 +17,7 @@ export async function saveIngredient(raw: IngredientInput): Promise<ActionResult
   const { data, error } = await query.select("id").single();
   if (error) return dbError(error);
 
-  revalidatePath("/", "layout");
+  revalidateData();
   return ok({ id: data.id });
 }
 
@@ -34,6 +33,6 @@ export async function archiveIngredient(raw: { id: string }): Promise<ActionResu
   const { error } = await supabase.from("ingredients").update({ is_active: false }).eq("id", g.input.id);
   if (error) return dbError(error);
 
-  revalidatePath("/", "layout");
+  revalidateData();
   return ok(undefined);
 }

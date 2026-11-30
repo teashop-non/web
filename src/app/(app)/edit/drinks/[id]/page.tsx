@@ -11,14 +11,13 @@ import { LaunchesEditor } from "../launches-editor";
 import { AssetsEditor } from "../assets-editor";
 
 export default async function EditDrinkPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireEditorPage();
   const { id } = await params;
-  const { drink } = await getDrinkDetail(id);
+  // 權限檢查和資料查詢同時進行 (不是編輯者會被導走，查到的資料本來就是登入者可讀的)
+  const [, { drink }, library] = await Promise.all([requireEditorPage(), getDrinkDetail(id), getIngredientLibrary()]);
   const brand = drink.series.sections.brands;
-  const [options, markets, library, urls] = await Promise.all([
+  const [options, markets, urls] = await Promise.all([
     getBrandSeriesOptions(brand.id),
     getMarkets(brand.id),
-    getIngredientLibrary(),
     signMediaUrls([drink.image_path, ...drink.assets.map((a) => a.storage_path)]),
   ]);
 

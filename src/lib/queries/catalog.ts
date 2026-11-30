@@ -2,9 +2,10 @@ import "server-only";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { cachedQuery } from "@/lib/queries/cache";
 
-export const getBrands = cache(async () => {
-  const supabase = await createClient();
+/** 品牌清單 (幾乎不會變，跨 request 快取) */
+const fetchBrands = cachedQuery("brands", async (supabase) => {
   const { data, error } = await supabase
     .from("brands")
     .select("id, slug, name, name_en, cup_sizes, theme, sort_order")
@@ -12,6 +13,7 @@ export const getBrands = cache(async () => {
   if (error) throw error;
   return data;
 });
+export const getBrands = cache(() => fetchBrands());
 
 export const getBrand = cache(async (slug: string) => {
   const brands = await getBrands();
@@ -20,8 +22,7 @@ export const getBrand = cache(async (slug: string) => {
   return brand;
 });
 
-export const getMarkets = cache(async (brandId: string) => {
-  const supabase = await createClient();
+const fetchMarkets = cachedQuery("markets", async (supabase, brandId: string) => {
   const { data, error } = await supabase
     .from("markets")
     .select("id, code, name, name_en")
@@ -30,38 +31,42 @@ export const getMarkets = cache(async (brandId: string) => {
   if (error) throw error;
   return data;
 });
+export const getMarkets = cache((brandId: string) => fetchMarkets(brandId));
 
 /**
  * 產品瀏覽 (accordion): 品牌 → 分區 → 系列 → 品項
  * 每個品項附上市紀錄摘要，給折疊列顯示上市日 / 市場。
+ * 只取瀏覽頁會用到的欄位 (不取話術、英文名等)。
  */
-export async function getBrandCatalog(slug: string) {
-  const brand = await getBrand(slug);
-  const supabase = await createClient();
-
+const fetchCatalog = cachedQuery("catalog", async (supabase, brandId: string) => {
   const { data, error } = await supabase
     .from("sections")
     .select(
-      `id, slug, name, name_en, is_shared, sort_order,
+      `id, slug, name,
        series (
-         id, name, name_en, theme_tag, okr_year, origin_type, origin_note, common_notes, status, cover_path, sort_order,
+         id, name, theme_tag, origin_type, origin_note, common_notes, status, okr_year,
          drinks (
-           id, code, name, name_en, flavor, mouthfeel, visual, pitch, status, image_path, sort_order,
+           id, name, flavor, mouthfeel, image_path,
            launches (
-             id, kind, launch_date, end_date, status, price, cost,
+             launch_date, status, price, cost,
              markets ( code, name ),
              sales_stats ( period_days, cups )
            )
          )
        )`,
     )
-    .eq("brand_id", brand.id)
+    .eq("brand_id", brandId)
     .order("sort_order")
     .order("sort_order", { referencedTable: "series" })
     .order("sort_order", { referencedTable: "series.drinks" });
   if (error) throw error;
+  return data;
+});
 
-  return { brand, sections: data };
+export async function getBrandCatalog(slug: string) {
+  const brand = await getBrand(slug);
+  const [sections, markets] = await Promise.all([fetchCatalog(brand.id), getMarkets(brand.id)]);
+  return { brand, sections, markets };
 }
 
 /** 同一個 theme_tag (例如「抹茶」) 在各市場的系列，並排比較用 */
@@ -80,15 +85,13 @@ export async function getSeriesByTheme(themeTag: string) {
 }
 
 /** 品項完整頁: 介紹 / 劑量表 (所有版本) / 主要原料 / 上市 + 銷量 / 素材 */
-export async function getDrinkDetail(drinkId: string) {
-  const supabase = await createClient();
-
+const fetchDrinkDetail = cachedQuery("drink-detail", async (supabase, drinkId: string) => {
   const [drinkRes, mainRes] = await Promise.all([
     supabase
       .from("drinks")
       .select(
         `*,
-         series!inner ( *, sections!inner ( id, slug, name, brands!inner ( id, slug, name, cup_sizes ) ) ),
+         series!inner ( id, name, origin_type, origin_note, common_notes, sections!inner ( id, slug, name, brands!inner ( id, slug, name, cup_sizes ) ) ),
          recipes (
            *,
            tea:ingredients!recipes_tea_ingredient_id_fkey ( id, name ),
@@ -108,21 +111,23 @@ export async function getDrinkDetail(drinkId: string) {
   ]);
 
   if (drinkRes.error) throw drinkRes.error;
-  if (!drinkRes.data) notFound();
   if (mainRes.error) throw mainRes.error;
+  return { drink: drinkRes.data, mainIngredients: mainRes.data };
+});
 
-  const drink = drinkRes.data;
+export const getDrinkDetail = cache(async (drinkId: string) => {
+  const { drink, mainIngredients } = await fetchDrinkDetail(drinkId);
+  if (!drink) notFound();
   return {
     drink,
     currentRecipes: drink.recipes.filter((r) => r.is_current),
     pastRecipes: drink.recipes.filter((r) => !r.is_current),
-    mainIngredients: mainRes.data,
+    mainIngredients,
   };
-}
+});
 
 /** 劑量表編輯器: chip library (依分類) + 單位下拉 */
-export const getIngredientLibrary = cache(async () => {
-  const supabase = await createClient();
+const fetchIngredientLibrary = cachedQuery("ingredient-library", async (supabase) => {
   const [cats, ings, units] = await Promise.all([
     supabase.from("ingredient_categories").select("id, name").order("sort_order"),
     supabase
@@ -138,10 +143,10 @@ export const getIngredientLibrary = cache(async () => {
 
   return { categories: cats.data, ingredients: ings.data, units: units.data };
 });
+export const getIngredientLibrary = cache(() => fetchIngredientLibrary());
 
 /** 原料庫頁: 單一原料完整介紹 + 被哪些品項使用 */
-export async function getIngredientDetail(id: string) {
-  const supabase = await createClient();
+const fetchIngredient = cachedQuery("ingredient-detail", async (supabase, id: string) => {
   const { data, error } = await supabase
     .from("ingredients")
     .select(
@@ -151,6 +156,11 @@ export async function getIngredientDetail(id: string) {
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
+  return data;
+});
+
+export async function getIngredientDetail(id: string) {
+  const data = await fetchIngredient(id);
   if (!data) notFound();
 
   const usedBy = new Map<string, string>();

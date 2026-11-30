@@ -1,9 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { dbError, fail, guardEditor, isFailure, ok, type ActionResult } from "./result";
+import { dbError, fail, guardEditor, isFailure, ok, revalidateData, type ActionResult } from "./result";
 import {
   deleteSchema,
   drinkSchema,
@@ -28,7 +27,7 @@ export async function saveSeries(raw: SeriesInput): Promise<ActionResult<{ id: s
   const { data, error } = await query.select("id").single();
   if (error) return dbError(error);
 
-  revalidatePath("/", "layout");
+  revalidateData();
   return ok({ id: data.id });
 }
 
@@ -40,7 +39,7 @@ export async function deleteSeries(raw: { id: string }): Promise<ActionResult> {
   const { error } = await supabase.from("series").delete().eq("id", g.input.id);
   if (error) return dbError(error);
 
-  revalidatePath("/", "layout");
+  revalidateData();
   return ok(undefined);
 }
 
@@ -58,7 +57,7 @@ export async function saveDrink(raw: DrinkInput): Promise<ActionResult<{ id: str
   const { data, error } = await query.select("id").single();
   if (error) return dbError(error);
 
-  revalidatePath("/", "layout");
+  revalidateData();
   return ok({ id: data.id });
 }
 
@@ -70,7 +69,7 @@ export async function deleteDrink(raw: { id: string }): Promise<ActionResult> {
   const { error } = await supabase.from("drinks").delete().eq("id", g.input.id);
   if (error) return dbError(error);
 
-  revalidatePath("/", "layout");
+  revalidateData();
   return ok(undefined);
 }
 
@@ -97,7 +96,7 @@ export async function saveRecipe(raw: RecipeInput): Promise<ActionResult<{ recip
   if (error) return dbError(error);
   if (!data) return fail("儲存失敗");
 
-  revalidatePath("/", "layout");
+  revalidateData();
   return ok({ recipeId: data });
 }
 
@@ -126,7 +125,7 @@ export async function restoreRecipeVersion(raw: { id: string }): Promise<ActionR
   const { error: e3 } = await supabase.from("recipes").update({ is_current: true }).eq("id", target.id);
   if (e3) return dbError(e3);
 
-  revalidatePath("/", "layout");
+  revalidateData();
   return ok(undefined);
 }
 
@@ -141,6 +140,6 @@ export async function setDrinkImage(raw: { id: string; image_path: string | null
   const { error } = await supabase.from("drinks").update({ image_path: g.input.image_path }).eq("id", g.input.id);
   if (error) return dbError(error);
 
-  revalidatePath("/", "layout");
+  revalidateData();
   return ok(undefined);
 }

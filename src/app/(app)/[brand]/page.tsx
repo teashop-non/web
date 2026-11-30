@@ -1,9 +1,10 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Shell } from "@/components/shell";
 import { BrandSidebar } from "@/components/brand-sidebar";
 import { SelectNav } from "@/components/select-nav";
 import { canEdit, getCurrentProfile } from "@/lib/auth";
-import { getBrandCatalog, getMarkets } from "@/lib/queries/catalog";
+import { getBrandCatalog } from "@/lib/queries/catalog";
 import { signMediaUrls } from "@/lib/storage.server";
 import { ORIGIN_TYPE, PRODUCT_STATUS, badgeClass, formatNum, placeholderClass } from "@/lib/labels";
 
@@ -19,8 +20,7 @@ export default async function CatalogPage({
 }) {
   const { brand: slug } = await params;
   const sp = await searchParams;
-  const [{ brand, sections }, profile] = await Promise.all([getBrandCatalog(slug), getCurrentProfile()]);
-  const markets = await getMarkets(brand.id);
+  const [{ brand, sections, markets }, profile] = await Promise.all([getBrandCatalog(slug), getCurrentProfile()]);
   const editor = canEdit(profile);
 
   // ---------- 每個系列的摘要
@@ -184,8 +184,7 @@ export default async function CatalogPage({
                   {s.drinks.map((d) => (
                     <Link key={d.id} href={`/drinks/${d.id}`} className="item-card">
                       {d.image_path && images[d.image_path] ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img className="item-img" src={images[d.image_path]} alt={d.name} />
+                                                <Image className="item-img" src={images[d.image_path]} alt={d.name} width={160} height={100} />
                       ) : (
                         <div className={`item-img ${placeholderClass(d.id)}`}>{d.name.slice(0, 1)}</div>
                       )}
