@@ -42,6 +42,7 @@ export function IngredientForm({
     flavor_source: s(initial?.flavor_source),
     sugar_g_per_100g: s(initial?.sugar_g_per_100g),
     kcal_per_100g: s(initial?.kcal_per_100g),
+    is_prep: initial?.is_prep ?? false,
     default_amount: s(initial?.default_amount),
     default_unit: initial?.default_unit ?? "g",
     supplier: s(initial?.supplier),
@@ -97,6 +98,12 @@ export function IngredientForm({
             <option value="">兩品牌共用</option>
             {brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
+        </div>
+        <div className="form-group" style={{ justifyContent: "flex-end" }}>
+          <label className="form-check" style={{ marginTop: 22 }}>
+            <input type="checkbox" checked={f.is_prep} onChange={(e) => setF({ ...f, is_prep: e.target.checked })} />
+            門店半成品（有自己的製作劑量表）
+          </label>
         </div>
         <div className="form-group"><label className="form-label">編號分類</label><input className="form-input" value={f.code} onChange={set("code")} placeholder="例如 A-O-T-0002" /></div>
         <div className="form-group">

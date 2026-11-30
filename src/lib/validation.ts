@@ -98,6 +98,12 @@ export const recipeSchema = z.object({
       steep_seconds: optNum,
       brew_notes: optText,
       notes: optText,
+      sugar_ingredient_id: id.nullish().transform((v) => v ?? null),
+      sugar_unit: z.string().min(1).default("g"),
+      sweetness: z
+        .array(z.object({ level_id: id, amount: z.coerce.number().min(0, "糖量不能是負數") }))
+        .max(20)
+        .default([]),
     })
     .default({
       effective_date: null,
@@ -109,6 +115,9 @@ export const recipeSchema = z.object({
       steep_seconds: null,
       brew_notes: null,
       notes: null,
+      sugar_ingredient_id: null,
+      sugar_unit: "g",
+      sweetness: [],
     }),
   items: z.array(recipeItemSchema).max(60),
 });
@@ -138,8 +147,33 @@ export const ingredientSchema = z.object({
   storage_note: optText,
   image_path: optText,
   is_active: z.boolean().default(true),
+  is_prep: z.boolean().default(false),          // 門店半成品 (有自己的製作劑量表)
 });
 export type IngredientInput = z.input<typeof ingredientSchema>;
+
+/** 門店半成品的製作劑量表 */
+export const prepRecipeSchema = z.object({
+  ingredient_id: id,
+  new_version: z.boolean().default(false),
+  header: z.object({
+    yield_amount: optNum,
+    yield_unit: optText,
+    shelf_life: optText,
+    method: optText,
+    notes: optText,
+  }),
+  items: z
+    .array(
+      z.object({
+        ingredient_id: id,
+        amount: optNum,
+        unit: z.string().min(1, "請選單位"),
+        note: optText,
+      }),
+    )
+    .max(60),
+});
+export type PrepRecipeInput = z.input<typeof prepRecipeSchema>;
 
 // ---------------------------------------------------------------- 上市排程
 export const launchSchema = z

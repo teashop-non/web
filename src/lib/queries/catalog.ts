@@ -33,6 +33,18 @@ const fetchMarkets = cachedQuery("markets", async (supabase, brandId: string) =>
 });
 export const getMarkets = cache((brandId: string) => fetchMarkets(brandId));
 
+/** 品牌的甜度選項 (完美 / 輕盈 …)，劑量表每個甜度各記一個糖量 */
+const fetchSweetnessLevels = cachedQuery("sweetness-levels", async (supabase, brandId: string) => {
+  const { data, error } = await supabase
+    .from("sweetness_levels")
+    .select("id, name, sort_order")
+    .eq("brand_id", brandId)
+    .order("sort_order");
+  if (error) throw error;
+  return data;
+});
+export const getSweetnessLevels = cache((brandId: string) => fetchSweetnessLevels(brandId));
+
 /**
  * 產品瀏覽 (accordion): 品牌 → 分區 → 系列 → 品項
  * 每個品項附上市紀錄摘要，給折疊列顯示上市日 / 市場。
@@ -95,6 +107,8 @@ const fetchDrinkDetail = cachedQuery("drink-detail", async (supabase, drinkId: s
          recipes (
            *,
            tea:ingredients!recipes_tea_ingredient_id_fkey ( id, name ),
+           sugar:ingredients!recipes_sugar_ingredient_id_fkey ( id, name ),
+           recipe_sweetness ( level_id, amount ),
            recipe_items ( *, ingredients ( id, name, category_id ), units ( code, label ) )
          ),
          launches ( *, markets ( id, code, name ), sales_stats ( * ) ),
@@ -132,7 +146,7 @@ const fetchIngredientLibrary = cachedQuery("ingredient-library", async (supabase
     supabase.from("ingredient_categories").select("id, name").order("sort_order"),
     supabase
       .from("ingredients")
-      .select("id, name, name_en, category_id, brand_id, code, status, default_unit, default_amount, image_path")
+      .select("id, name, name_en, category_id, brand_id, code, status, is_prep, default_unit, default_amount, image_path")
       .eq("is_active", true)
       .order("name"),
     supabase.from("units").select("code, label").order("sort_order"),
@@ -151,9 +165,13 @@ const fetchIngredient = cachedQuery("ingredient-detail", async (supabase, id: st
     .from("ingredients")
     .select(
       `*, ingredient_categories ( name ),
-       recipe_items ( recipes!inner ( is_current, drinks!inner ( id, name ) ) )`,
+       recipe_items ( recipes!inner ( is_current, drinks!inner ( id, name ) ) ),
+       prep_recipe_items ( prep_recipes!inner ( is_current, parent:ingredients!prep_recipes_ingredient_id_fkey ( id, name ) ) ),
+       prep_recipes!prep_recipes_ingredient_id_fkey ( *, prep_recipe_items ( *, ingredients ( id, name ), units ( code, label ) ) )`,
     )
     .eq("id", id)
+    .order("version", { referencedTable: "prep_recipes", ascending: false })
+    .order("sort_order", { referencedTable: "prep_recipes.prep_recipe_items" })
     .maybeSingle();
   if (error) throw error;
   return data;
@@ -167,6 +185,16 @@ export async function getIngredientDetail(id: string) {
   for (const ri of data.recipe_items) {
     if (ri.recipes.is_current) usedBy.set(ri.recipes.drinks.id, ri.recipes.drinks.name);
   }
-  const { recipe_items: _omit, ...ingredient } = data;
-  return { ingredient, usedBy: [...usedBy].map(([id, name]) => ({ id, name })) };
+  const usedInPreps = new Map<string, string>();
+  for (const pi of data.prep_recipe_items) {
+    if (pi.prep_recipes.is_current) usedInPreps.set(pi.prep_recipes.parent.id, pi.prep_recipes.parent.name);
+  }
+  const { recipe_items: _omit, prep_recipe_items: _omit2, prep_recipes, ...ingredient } = data;
+  return {
+    ingredient,
+    usedBy: [...usedBy].map(([id, name]) => ({ id, name })),
+    usedInPreps: [...usedInPreps].map(([id, name]) => ({ id, name })),
+    prepRecipe: prep_recipes.find((r) => r.is_current) ?? null,
+    prepHistory: prep_recipes.filter((r) => !r.is_current),
+  };
 }

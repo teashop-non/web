@@ -131,14 +131,14 @@ isOneToOne: false
                   ]
                 },"ingredients": {
                   Row: {
-                    "brand_id": string | null,"category_id": string | null,"code": string | null,"created_at": string,"default_amount": number | null,"default_unit": string | null,"flavor": string | null,"flavor_source": string | null,"id": string,"image_path": string | null,"is_active": boolean,"kcal_per_100g": number | null,"main_source": string | null,"mouthfeel": string | null,"name": string,"name_en": string | null,"origin": string | null,"process": string | null,"status": string,"storage_note": string | null,"sugar_g_per_100g": number | null,"supplier": string | null,"updated_at": string,"visual": string | null
+                    "brand_id": string | null,"category_id": string | null,"code": string | null,"created_at": string,"default_amount": number | null,"default_unit": string | null,"flavor": string | null,"flavor_source": string | null,"id": string,"image_path": string | null,"is_active": boolean,"is_prep": boolean,"kcal_per_100g": number | null,"main_source": string | null,"mouthfeel": string | null,"name": string,"name_en": string | null,"origin": string | null,"process": string | null,"status": string,"storage_note": string | null,"sugar_g_per_100g": number | null,"supplier": string | null,"updated_at": string,"visual": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "brand_id"?: string | null,"category_id"?: string | null,"code"?: string | null,"created_at"?: string,"default_amount"?: number | null,"default_unit"?: string | null,"flavor"?: string | null,"flavor_source"?: string | null,"id"?: string,"image_path"?: string | null,"is_active"?: boolean,"kcal_per_100g"?: number | null,"main_source"?: string | null,"mouthfeel"?: string | null,"name": string,"name_en"?: string | null,"origin"?: string | null,"process"?: string | null,"status"?: string,"storage_note"?: string | null,"sugar_g_per_100g"?: number | null,"supplier"?: string | null,"updated_at"?: string,"visual"?: string | null
+                    "brand_id"?: string | null,"category_id"?: string | null,"code"?: string | null,"created_at"?: string,"default_amount"?: number | null,"default_unit"?: string | null,"flavor"?: string | null,"flavor_source"?: string | null,"id"?: string,"image_path"?: string | null,"is_active"?: boolean,"is_prep"?: boolean,"kcal_per_100g"?: number | null,"main_source"?: string | null,"mouthfeel"?: string | null,"name": string,"name_en"?: string | null,"origin"?: string | null,"process"?: string | null,"status"?: string,"storage_note"?: string | null,"sugar_g_per_100g"?: number | null,"supplier"?: string | null,"updated_at"?: string,"visual"?: string | null
                   }
                   Update: {
-                    "brand_id"?: string | null,"category_id"?: string | null,"code"?: string | null,"created_at"?: string,"default_amount"?: number | null,"default_unit"?: string | null,"flavor"?: string | null,"flavor_source"?: string | null,"id"?: string,"image_path"?: string | null,"is_active"?: boolean,"kcal_per_100g"?: number | null,"main_source"?: string | null,"mouthfeel"?: string | null,"name"?: string,"name_en"?: string | null,"origin"?: string | null,"process"?: string | null,"status"?: string,"storage_note"?: string | null,"sugar_g_per_100g"?: number | null,"supplier"?: string | null,"updated_at"?: string,"visual"?: string | null
+                    "brand_id"?: string | null,"category_id"?: string | null,"code"?: string | null,"created_at"?: string,"default_amount"?: number | null,"default_unit"?: string | null,"flavor"?: string | null,"flavor_source"?: string | null,"id"?: string,"image_path"?: string | null,"is_active"?: boolean,"is_prep"?: boolean,"kcal_per_100g"?: number | null,"main_source"?: string | null,"mouthfeel"?: string | null,"name"?: string,"name_en"?: string | null,"origin"?: string | null,"process"?: string | null,"status"?: string,"storage_note"?: string | null,"sugar_g_per_100g"?: number | null,"supplier"?: string | null,"updated_at"?: string,"visual"?: string | null
                   }
                   Relationships: [
                     {
@@ -251,6 +251,64 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"prep_recipe_items": {
+                  Row: {
+                    "amount": number | null,"id": string,"ingredient_id": string,"note": string | null,"prep_recipe_id": string,"sort_order": number,"unit": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount"?: number | null,"id"?: string,"ingredient_id": string,"note"?: string | null,"prep_recipe_id": string,"sort_order"?: number,"unit": string
+                  }
+                  Update: {
+                    "amount"?: number | null,"id"?: string,"ingredient_id"?: string,"note"?: string | null,"prep_recipe_id"?: string,"sort_order"?: number,"unit"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "prep_recipe_items_ingredient_id_fkey"
+      columns: ["ingredient_id"]
+isOneToOne: false
+      referencedRelation: "ingredients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "prep_recipe_items_prep_recipe_id_fkey"
+      columns: ["prep_recipe_id"]
+isOneToOne: false
+      referencedRelation: "prep_recipes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "prep_recipe_items_unit_fkey"
+      columns: ["unit"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["code"]
+    }
+                  ]
+                },"prep_recipes": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"id": string,"ingredient_id": string,"is_current": boolean,"method": string | null,"notes": string | null,"shelf_life": string | null,"updated_at": string,"updated_by": string | null,"version": number,"yield_amount": number | null,"yield_unit": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"ingredient_id": string,"is_current"?: boolean,"method"?: string | null,"notes"?: string | null,"shelf_life"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"yield_amount"?: number | null,"yield_unit"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"ingredient_id"?: string,"is_current"?: boolean,"method"?: string | null,"notes"?: string | null,"shelf_life"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"yield_amount"?: number | null,"yield_unit"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "prep_recipes_ingredient_id_fkey"
+      columns: ["ingredient_id"]
+isOneToOne: false
+      referencedRelation: "ingredients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "prep_recipes_yield_unit_fkey"
+      columns: ["yield_unit"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["code"]
+    }
+                  ]
                 },"recipe_items": {
                   Row: {
                     "amount": number | null,"id": string,"ingredient_id": string,"is_main": boolean,"note": string | null,"recipe_id": string,"sort_order": number,"step": string | null,"unit": string
@@ -291,17 +349,23 @@ isOneToOne: false
                   ]
                 },"recipes": {
                   Row: {
-                    "brew_notes": string | null,"created_at": string,"created_by": string | null,"cup_size": Database["public"]['Enums']["cup_size"],"cup_volume_ml": number | null,"drink_id": string,"effective_date": string | null,"id": string,"is_current": boolean,"notes": string | null,"steep_seconds": number | null,"tea_grams": number | null,"tea_ingredient_id": string | null,"temp": Database["public"]['Enums']["serve_temp"],"updated_at": string,"updated_by": string | null,"version": number,"water_ml": number | null,"water_temp_c": number | null
+                    "brew_notes": string | null,"created_at": string,"created_by": string | null,"cup_size": Database["public"]['Enums']["cup_size"],"cup_volume_ml": number | null,"drink_id": string,"effective_date": string | null,"id": string,"is_current": boolean,"notes": string | null,"steep_seconds": number | null,"sugar_ingredient_id": string | null,"sugar_unit": string,"tea_grams": number | null,"tea_ingredient_id": string | null,"temp": Database["public"]['Enums']["serve_temp"],"updated_at": string,"updated_by": string | null,"version": number,"water_ml": number | null,"water_temp_c": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "brew_notes"?: string | null,"created_at"?: string,"created_by"?: string | null,"cup_size"?: Database["public"]['Enums']["cup_size"],"cup_volume_ml"?: number | null,"drink_id": string,"effective_date"?: string | null,"id"?: string,"is_current"?: boolean,"notes"?: string | null,"steep_seconds"?: number | null,"tea_grams"?: number | null,"tea_ingredient_id"?: string | null,"temp"?: Database["public"]['Enums']["serve_temp"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"water_ml"?: number | null,"water_temp_c"?: number | null
+                    "brew_notes"?: string | null,"created_at"?: string,"created_by"?: string | null,"cup_size"?: Database["public"]['Enums']["cup_size"],"cup_volume_ml"?: number | null,"drink_id": string,"effective_date"?: string | null,"id"?: string,"is_current"?: boolean,"notes"?: string | null,"steep_seconds"?: number | null,"sugar_ingredient_id"?: string | null,"sugar_unit"?: string,"tea_grams"?: number | null,"tea_ingredient_id"?: string | null,"temp"?: Database["public"]['Enums']["serve_temp"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"water_ml"?: number | null,"water_temp_c"?: number | null
                   }
                   Update: {
-                    "brew_notes"?: string | null,"created_at"?: string,"created_by"?: string | null,"cup_size"?: Database["public"]['Enums']["cup_size"],"cup_volume_ml"?: number | null,"drink_id"?: string,"effective_date"?: string | null,"id"?: string,"is_current"?: boolean,"notes"?: string | null,"steep_seconds"?: number | null,"tea_grams"?: number | null,"tea_ingredient_id"?: string | null,"temp"?: Database["public"]['Enums']["serve_temp"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"water_ml"?: number | null,"water_temp_c"?: number | null
+                    "brew_notes"?: string | null,"created_at"?: string,"created_by"?: string | null,"cup_size"?: Database["public"]['Enums']["cup_size"],"cup_volume_ml"?: number | null,"drink_id"?: string,"effective_date"?: string | null,"id"?: string,"is_current"?: boolean,"notes"?: string | null,"steep_seconds"?: number | null,"sugar_ingredient_id"?: string | null,"sugar_unit"?: string,"tea_grams"?: number | null,"tea_ingredient_id"?: string | null,"temp"?: Database["public"]['Enums']["serve_temp"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"water_ml"?: number | null,"water_temp_c"?: number | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "recipes_sugar_ingredient_id_fkey"
+      columns: ["sugar_ingredient_id"]
+isOneToOne: false
+      referencedRelation: "ingredients"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "recipes_created_by_fkey"
       columns: ["created_by"]
 isOneToOne: false
@@ -336,6 +400,32 @@ isOneToOne: false
       columns: ["updated_by"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"recipe_sweetness": {
+                  Row: {
+                    "amount": number,"level_id": string,"recipe_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"level_id": string,"recipe_id": string
+                  }
+                  Update: {
+                    "amount"?: number,"level_id"?: string,"recipe_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "recipe_sweetness_level_id_fkey"
+      columns: ["level_id"]
+isOneToOne: false
+      referencedRelation: "sweetness_levels"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "recipe_sweetness_recipe_id_fkey"
+      columns: ["recipe_id"]
+isOneToOne: false
+      referencedRelation: "recipes"
       referencedColumns: ["id"]
     }
                   ]
@@ -455,6 +545,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"sweetness_levels": {
+                  Row: {
+                    "brand_id": string,"created_at": string,"id": string,"name": string,"sort_order": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "brand_id": string,"created_at"?: string,"id"?: string,"name": string,"sort_order"?: number
+                  }
+                  Update: {
+                    "brand_id"?: string,"created_at"?: string,"id"?: string,"name"?: string,"sort_order"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sweetness_levels_brand_id_fkey"
+      columns: ["brand_id"]
+isOneToOne: false
+      referencedRelation: "brands"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -509,6 +619,9 @@ isOneToOne: false
                            },
 "pgp_armor_headers":
 { Args: { "": string }; Returns: Record<string, unknown>[]
+                           },
+"save_prep_recipe":
+{ Args: { "p_header": Json,"p_ingredient_id": string,"p_items": Json,"p_new_version"?: boolean }; Returns: string
                            },
 "save_recipe":
 { Args: { "p_cup_size": Database["public"]['Enums']["cup_size"],"p_drink_id": string,"p_header": Json,"p_items": Json,"p_new_version"?: boolean,"p_temp": Database["public"]['Enums']["serve_temp"] }; Returns: string

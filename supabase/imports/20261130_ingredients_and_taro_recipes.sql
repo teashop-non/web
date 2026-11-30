@@ -2,20 +2,20 @@
 -- 匯入 (2026-11-30)
 --   1. 原料庫 2026 EXCEL (1126v1)：52 個原料
 --   2. 三千 2027 劑量表：芋頭粉粿系列 3 個品項 (RD-261130-B-0003 ~ 0005) 的冷 / 熱劑量表
--- 需要先跑 20261130000001_ingredient_library_fields.sql。
+-- 需要先跑 20261130000001_ingredient_library_fields.sql、20261130000002_sweetness_and_prep_recipes.sql。
 -- 可重複執行：同品牌同名的原料會更新，同研發編號的品項會更新，劑量表會覆寫現行版。
 -- =============================================================================
 
 -- 1. 原料庫 ---------------------------------------------------------------------
 insert into public.ingredients
   (code, brand_id, category_id, name, main_source, flavor_source, status, sugar_g_per_100g, kcal_per_100g, flavor,
-   default_unit, default_amount, process, storage_note)
+   default_unit, default_amount, process, storage_note, is_prep)
 select v.code, b.id, c.id, v.name, v.main_source, v.flavor_source, v.status, v.sugar, v.kcal, v.flavor,
-       v.unit, v.amount, v.process, v.storage_note
+       v.unit, v.amount, v.process, v.storage_note, v.is_prep
 from (
   select x.code, x.brand_slug, x.category, x.name, x.main_source, x.flavor_source, x.status,
          x.sugar::numeric, x.kcal::numeric, x.flavor,
-         null::text as unit, null::numeric as amount, null::text as process, null::text as storage_note
+         null::text as unit, null::numeric as amount, null::text as process, null::text as storage_note, false as is_prep
   from (values
   ('A-O-T-0001', null, '糖 / 糖漿', '果糖', null, null, '正式物料', null, null, null),
   ('A-O-T-0002', 'sanqian', '茶葉', '凍頂烏龍', null, null, '正式物料', null, null, '炭焙香氣'),
@@ -71,15 +71,16 @@ from (
   (null, 'xiaopu', '茶葉', '黑糖薑茶', null, null, '正式物料', null, null, null)
   ) as x(code, brand_slug, category, name, main_source, flavor_source, status, sugar, kcal, flavor)
   union all
-  -- 劑量表用到、但原料庫 EXCEL 還沒有的原料
+  -- 劑量表用到、但原料庫 EXCEL 還沒有的原料。芋泥、無糖慕思、有糖慕思是門店半成品 (is_prep)，
+  -- 製作劑量表之後在原料庫頁填。
   select * from (values
-    (null, 'sanqian', '配料',    '芋泥',     null, null, '待確認', null::numeric, null::numeric, null,
-     'g', 50::numeric, '冷凍芋頭煮製無須退冰，直接煮；可用攪拌機或調理棒直接將芋泥打散。', '冷凍芋頭需冷凍保存。'),
-    (null, 'sanqian', '乳製品',  '無糖慕思', null, null, '待確認', null, null, null, 'g', null, null, null),
-    (null, 'sanqian', '乳製品',  '有糖慕思', null, null, '待確認', null, null, null, 'g', null, null, null),
-    (null, null,      '冰 / 水', '冰塊',     null, null, '正式物料', null, null, null, 'g', null, null, null),
-    (null, null,      '冰 / 水', '熱水',     null, null, '正式物料', null, null, null, 'ml', null, null, null)
-  ) as y(code, brand_slug, category, name, main_source, flavor_source, status, sugar, kcal, flavor, unit, amount, process, storage_note)
+    (null, 'sanqian', '配料',    '芋泥',     null, null, '正式物料', null::numeric, null::numeric, null,
+     'g', 50::numeric, '冷凍芋頭煮製無須退冰，直接煮；可用攪拌機或調理棒直接將芋泥打散。', '冷凍芋頭需冷凍保存。', true),
+    (null, 'sanqian', '乳製品',  '無糖慕思', null, null, '正式物料', null, null, null, 'g', null, null, null, true),
+    (null, 'sanqian', '乳製品',  '有糖慕思', null, null, '正式物料', null, null, null, 'g', null, null, null, true),
+    (null, null,      '冰 / 水', '冰塊',     null, null, '正式物料', null, null, null, 'g', null, null, null, false),
+    (null, null,      '冰 / 水', '熱水',     null, null, '正式物料', null, null, null, 'ml', null, null, null, false)
+  ) as y(code, brand_slug, category, name, main_source, flavor_source, status, sugar, kcal, flavor, unit, amount, process, storage_note, is_prep)
 ) as v
 left join public.brands b on b.slug = v.brand_slug
 left join public.ingredient_categories c on c.name = v.category
@@ -96,6 +97,7 @@ on conflict (coalesce(brand_id, '00000000-0000-0000-0000-000000000000'::uuid), l
   default_amount   = coalesce(ingredients.default_amount, excluded.default_amount),
   process          = coalesce(ingredients.process, excluded.process),
   storage_note     = coalesce(ingredients.storage_note, excluded.storage_note),
+  is_prep          = ingredients.is_prep or excluded.is_prep,
   is_active        = true;
 
 -- 2. 芋頭粉粿系列 (北美三千) ------------------------------------------------------
@@ -137,8 +139,22 @@ begin
     tea_ingredient_id = pg_temp.ing(p_header ->> 'tea'),
     tea_grams         = (p_header ->> 'tea_grams')::numeric,
     brew_notes        = p_header ->> 'brew_notes',
-    notes             = p_header ->> 'notes'
+    notes             = p_header ->> 'notes',
+    sugar_ingredient_id = pg_temp.ing(p_header ->> 'sugar'),
+    sugar_unit        = 'g'
   where id = v_recipe;
+
+  -- 甜度：{"完美": 8, "輕盈": 6}
+  delete from public.recipe_sweetness where recipe_id = v_recipe;
+  insert into public.recipe_sweetness (recipe_id, level_id, amount)
+  select v_recipe, l.id, sw.value::numeric
+  from jsonb_each_text(coalesce(p_header -> 'sweetness', '{}'::jsonb)) sw
+  join public.sweetness_levels l on l.name = sw.key
+  join public.brands b on b.id = l.brand_id and b.slug = 'sanqian';
+  if (select count(*) from public.recipe_sweetness where recipe_id = v_recipe)
+     <> (select count(*) from jsonb_object_keys(coalesce(p_header -> 'sweetness', '{}'::jsonb))) then
+    raise exception '% 有甜度名稱對不到', p_code;
+  end if;
 
   delete from public.recipe_items where recipe_id = v_recipe;
   insert into public.recipe_items (recipe_id, ingredient_id, amount, unit, step, is_main, note, sort_order)
@@ -178,8 +194,7 @@ $$;
 
 -- RD-261130-B-0003 芋泥+粉粿+鮮奶（無茶）
 select pg_temp.put_recipe('RD-261130-B-0003', 'ice',
-  jsonb_build_object('notes',
-    '糖量：不加糖（甜度只有「完美」）' || E'\n' ||
+  jsonb_build_object('sugar', '果糖', 'sweetness', '{"完美": 0}'::jsonb, 'notes',
     '1. 冷杯（製作於杯內）→ 芋泥抹杯壁上 → 粉粿 → 無糖慕思 → 冰塊 → 鮮奶'),
   '[{"name":"芋泥","amount":50,"unit":"g","step":"抹杯壁","is_main":true},
     {"name":"茶金粉粿","amount":75,"unit":"g","is_main":true},
@@ -188,14 +203,12 @@ select pg_temp.put_recipe('RD-261130-B-0003', 'ice',
     {"name":"A2β酪蛋白鮮乳","amount":160,"unit":"ml","is_main":true}]');
 
 select pg_temp.put_recipe('RD-261130-B-0003', 'hot',
-  jsonb_build_object('notes',
-    '糖量：完美 2g' || E'\n' ||
+  jsonb_build_object('sugar', '果糖', 'sweetness', '{"完美": 2}'::jsonb, 'notes',
     '1. 熱杯（製作於杯內）→ 芋泥、粉粿 → 糖 → 無糖慕思' || E'\n' ||
     '2. 鮮奶蒸氣加熱到 70 度（無須奶泡）→ 裝杯' || E'\n' ||
     '3. 補熱水到 9 分滿（約 100cc）'),
   '[{"name":"芋泥","amount":50,"unit":"g","is_main":true},
     {"name":"茶金粉粿","amount":75,"unit":"g","is_main":true},
-    {"name":"果糖","amount":2,"unit":"g","note":"完美 2g"},
     {"name":"無糖慕思","amount":15,"unit":"g"},
     {"name":"A2β酪蛋白鮮乳","amount":180,"unit":"ml","step":"蒸氣加熱到 70 度（無須奶泡）","is_main":true},
     {"name":"熱水","amount":100,"unit":"ml","step":"補到 9 分滿","note":"約 100cc"}]');
@@ -204,28 +217,26 @@ select pg_temp.put_recipe('RD-261130-B-0003', 'hot',
 select pg_temp.put_recipe('RD-261130-B-0004', 'ice',
   jsonb_build_object('tea', '松針綠茶', 'tea_grams', 12,
     'brew_notes', '萃茶機按法：松針+厚奶+(正/少/去冰)+加料' || E'\n' || '茶冰量參考：厚奶加料',
+    'sugar', '果糖', 'sweetness', '{"完美": 8, "輕盈": 6}'::jsonb,
     'notes',
-    '糖量：完美 8g／輕盈 6g' || E'\n' ||
     '1. 秤茶葉 → 按萃茶鍵。' || E'\n' ||
     '2. 將芋泥和粉粿秤入冷杯內。' || E'\n' ||
     '3. 拿雪克杯 → 下奶精 → 下茶 → 上蓋 → 上攪一次 → 秤糖 → 秤有糖慕思 → 秤冰塊 → 上蓋 → 再上攪一次 → 裝杯。'),
   '[{"name":"芋泥","amount":50,"unit":"g","step":"秤入冷杯","is_main":true},
     {"name":"茶金粉粿","amount":75,"unit":"g","step":"秤入冷杯","is_main":true},
     {"name":"皇家厚奶","amount":30,"unit":"g","step":"雪克杯","note":"奶精"},
-    {"name":"果糖","amount":8,"unit":"g","note":"完美 8g／輕盈 6g"},
     {"name":"有糖慕思","amount":18,"unit":"g"}]');
 
 select pg_temp.put_recipe('RD-261130-B-0004', 'hot',
   jsonb_build_object('tea', '松針綠茶', 'tea_grams', 12,
     'brew_notes', '萃茶機按法：松針+厚奶+熱+加料',
+    'sugar', '果糖', 'sweetness', '{"完美": 8, "輕盈": 6}'::jsonb,
     'notes',
-    '糖量：完美 8g／輕盈 6g' || E'\n' ||
     '1. 秤茶葉 → 按萃茶鍵。' || E'\n' ||
     '2. 將芋泥和粉粿秤入熱杯備用。' || E'\n' ||
     '3. 500 量杯 → 糖 → 有糖慕思 → 奶精 → 茶 → 攪勻，裝杯。'),
   '[{"name":"芋泥","amount":50,"unit":"g","step":"秤入熱杯","is_main":true},
     {"name":"茶金粉粿","amount":75,"unit":"g","step":"秤入熱杯","is_main":true},
-    {"name":"果糖","amount":8,"unit":"g","note":"完美 8g／輕盈 6g"},
     {"name":"有糖慕思","amount":18,"unit":"g"},
     {"name":"皇家厚奶","amount":40,"unit":"g","note":"奶精"}]');
 
@@ -233,25 +244,27 @@ select pg_temp.put_recipe('RD-261130-B-0004', 'hot',
 select pg_temp.put_recipe('RD-261130-B-0005', 'ice',
   jsonb_build_object('tea', '松針綠茶', 'tea_grams', 12,
     'brew_notes', '萃茶機按法：松針+鮮奶+(正/少/去冰)+加料' || E'\n' || '茶冰量參考：鮮奶加料',
-    'notes', '糖量：完美 8g／輕盈 6g' || E'\n' || '作法同純茶+香純鮮奶+加料作法'),
+    'sugar', '果糖', 'sweetness', '{"完美": 8, "輕盈": 6}'::jsonb,
+    'notes', '作法同純茶+香純鮮奶+加料作法'),
   '[{"name":"芋泥","amount":50,"unit":"g","is_main":true},
     {"name":"茶金粉粿","amount":75,"unit":"g","is_main":true},
-    {"name":"A2β酪蛋白鮮乳","amount":125,"unit":"ml","is_main":true},
-    {"name":"果糖","amount":8,"unit":"g","note":"完美 8g／輕盈 6g"}]');
+    {"name":"A2β酪蛋白鮮乳","amount":125,"unit":"ml","is_main":true}]');
 
 select pg_temp.put_recipe('RD-261130-B-0005', 'hot',
   jsonb_build_object('tea', '松針綠茶', 'tea_grams', 12,
     'brew_notes', '萃茶機按法：松針+鮮奶+熱+加料',
-    'notes', '糖量：完美 12g／輕盈 10g' || E'\n' || '作法同純茶+香純鮮奶+加料作法'),
+    'sugar', '果糖', 'sweetness', '{"完美": 12, "輕盈": 10}'::jsonb,
+    'notes', '作法同純茶+香純鮮奶+加料作法'),
   '[{"name":"芋泥","amount":50,"unit":"g","is_main":true},
     {"name":"茶金粉粿","amount":75,"unit":"g","is_main":true},
-    {"name":"A2β酪蛋白鮮乳","amount":125,"unit":"ml","is_main":true},
-    {"name":"果糖","amount":12,"unit":"g","note":"完美 12g／輕盈 10g"}]');
+    {"name":"A2β酪蛋白鮮乳","amount":125,"unit":"ml","is_main":true}]');
 
 -- 檢查結果
 select '原料' as 項目, count(*) as 筆數 from public.ingredients where is_active
 union all
 select '芋頭粉粿品項', count(*) from public.drinks where code like 'RD-261130-B-000%'
+union all
+select '半成品', count(*) from public.ingredients where is_prep
 union all
 select '芋頭粉粿劑量表', count(*) from public.recipes r join public.drinks d on d.id = r.drink_id
   where d.code like 'RD-261130-B-000%' and r.is_current;

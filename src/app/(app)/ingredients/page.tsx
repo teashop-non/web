@@ -3,12 +3,13 @@ import { Shell } from "@/components/shell";
 import { canEdit, getCurrentProfile } from "@/lib/auth";
 import { getBrands, getIngredientDetail, getIngredientLibrary } from "@/lib/queries/catalog";
 import { IngredientForm } from "./ingredient-form";
+import { PrepRecipeEditor } from "./prep-recipe-editor";
 
 /** 原料庫: 這個品牌的原料 + 兩品牌共用原料的 chip 一覽 + 單一原料介紹 / 編輯 */
 export default async function IngredientsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ brand?: string; id?: string; new?: string; edit?: string; q?: string }>;
+  searchParams: Promise<{ brand?: string; id?: string; new?: string; edit?: string; prep?: string; q?: string }>;
 }) {
   const sp = await searchParams;
   const brandSlug = sp.brand === "xiaopu" ? "xiaopu" : "sanqian";
@@ -59,6 +60,7 @@ export default async function IngredientsPage({
               <span>
                 {detail.ingredient.code && <span style={{ color: "var(--text3)", fontWeight: 400, marginRight: 8 }}>{detail.ingredient.code}</span>}
                 {detail.ingredient.name}{detail.ingredient.name_en && ` · ${detail.ingredient.name_en}`}
+                {detail.ingredient.is_prep && <span className="status-badge ready" style={{ marginLeft: 8 }}>門店半成品</span>}
                 {detail.ingredient.status !== "正式物料" && (
                   <span className={`status-badge ${detail.ingredient.status === "研發候選" ? "dev" : "draft"}`} style={{ marginLeft: 8 }}>{detail.ingredient.status}</span>
                 )}
@@ -84,10 +86,64 @@ export default async function IngredientsPage({
               <div><div className="block-label">口感</div><div className="block-text">{detail.ingredient.mouthfeel || "—"}</div></div>
               <div><div className="block-label">視覺</div><div className="block-text">{detail.ingredient.visual || "—"}</div></div>
             </div>
+            {(detail.ingredient.is_prep || detail.prepRecipe) && (
+              <div style={{ marginBottom: 14 }}>
+                <div className="block-label" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <span>
+                    製作劑量表{detail.prepRecipe && ` · v${detail.prepRecipe.version}`}
+                    {detail.prepRecipe?.yield_amount !== null && detail.prepRecipe?.yield_amount !== undefined &&
+                      ` · 一批產出 ${detail.prepRecipe.yield_amount} ${unitLabel(detail.prepRecipe.yield_unit)}`}
+                    {detail.prepHistory.length > 0 && <span className="muted">（有 {detail.prepHistory.length} 個舊版本）</span>}
+                  </span>
+                  {editor && !sp.prep && <Link href={href({ id: detail.ingredient.id, prep: "1" })} className="btn sm">{detail.prepRecipe ? "編輯製作劑量表" : "＋ 建立製作劑量表"}</Link>}
+                </div>
+                {editor && sp.prep ? (
+                  <PrepRecipeEditor
+                    key={detail.prepRecipe?.id ?? "new"}
+                    ingredientId={detail.ingredient.id}
+                    closeHref={href({ id: detail.ingredient.id })}
+                    current={detail.prepRecipe}
+                    ingredients={ingredients}
+                    units={units}
+                  />
+                ) : detail.prepRecipe ? (
+                  <>
+                    <div className="table-wrap">
+                      <table className="data">
+                        <thead><tr><th>#</th><th>原料</th><th>份量</th><th>備註</th></tr></thead>
+                        <tbody>
+                          {detail.prepRecipe.prep_recipe_items.map((it, i) => (
+                            <tr key={it.id}>
+                              <td className="muted">{i + 1}</td>
+                              <td><Link href={href({ id: it.ingredients.id })}>{it.ingredients.name}</Link></td>
+                              <td style={{ fontVariantNumeric: "tabular-nums" }}>{it.amount ?? "—"} {it.units.label}</td>
+                              <td className="muted">{it.note ?? ""}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    {detail.prepRecipe.shelf_life && <p className="block-text" style={{ marginTop: 8 }}>保存期限：{detail.prepRecipe.shelf_life}</p>}
+                    {detail.prepRecipe.method && <p className="block-text" style={{ marginTop: 8, whiteSpace: "pre-line" }}>{detail.prepRecipe.method}</p>}
+                    {detail.prepRecipe.notes && <p className="block-text muted" style={{ marginTop: 8, whiteSpace: "pre-line" }}>{detail.prepRecipe.notes}</p>}
+                  </>
+                ) : (
+                  <div className="form-hint">還沒有製作劑量表。</div>
+                )}
+              </div>
+            )}
             <div className="block-label">用在這些品項（現行劑量表）</div>
             <div className="ing-chips">
               {detail.usedBy.length ? detail.usedBy.map((d) => <Link key={d.id} href={`/drinks/${d.id}`} className="ing-chip">{d.name}</Link>) : <span className="form-hint">還沒有品項使用</span>}
             </div>
+            {detail.usedInPreps.length > 0 && (
+              <>
+                <div className="block-label" style={{ marginTop: 10 }}>用在這些半成品</div>
+                <div className="ing-chips">
+                  {detail.usedInPreps.map((d) => <Link key={d.id} href={href({ id: d.id })} className="ing-chip">{d.name}</Link>)}
+                </div>
+              </>
+            )}
           </div>
         )
       )}
@@ -107,6 +163,7 @@ export default async function IngredientsPage({
                   title={[i.code, i.status !== "正式物料" ? i.status : null].filter(Boolean).join(" · ") || undefined}
                 >
                   {i.name}
+                  {i.is_prep && <small>半成品</small>}
                   {(i.default_amount !== null || i.default_unit) && <small>{i.default_amount ?? ""} {unitLabel(i.default_unit)}</small>}
                 </Link>
               ))}

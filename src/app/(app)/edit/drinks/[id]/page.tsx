@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Shell } from "@/components/shell";
 import { requireEditorPage } from "@/lib/auth";
-import { getDrinkDetail, getIngredientLibrary, getMarkets } from "@/lib/queries/catalog";
+import { getDrinkDetail, getIngredientLibrary, getMarkets, getSweetnessLevels } from "@/lib/queries/catalog";
 import { getBrandSeriesOptions } from "@/lib/queries/edit";
 import { signMediaUrls } from "@/lib/storage.server";
 import { DrinkForm } from "../drink-form";
@@ -15,9 +15,10 @@ export default async function EditDrinkPage({ params }: { params: Promise<{ id: 
   // 權限檢查和資料查詢同時進行 (不是編輯者會被導走，查到的資料本來就是登入者可讀的)
   const [, { drink }, library] = await Promise.all([requireEditorPage(), getDrinkDetail(id), getIngredientLibrary()]);
   const brand = drink.series.sections.brands;
-  const [options, markets, urls] = await Promise.all([
+  const [options, markets, levels, urls] = await Promise.all([
     getBrandSeriesOptions(brand.id),
     getMarkets(brand.id),
+    getSweetnessLevels(brand.id),
     signMediaUrls([drink.image_path, ...drink.assets.map((a) => a.storage_path)]),
   ]);
 
@@ -41,7 +42,8 @@ export default async function EditDrinkPage({ params }: { params: Promise<{ id: 
         drinkId={drink.id}
         brandId={brand.id}
         cupSizes={brand.cup_sizes}
-        recipes={recipes.map(({ tea: _t, recipe_items, ...r }) => ({
+        levels={levels}
+        recipes={recipes.map(({ tea: _t, sugar: _s, recipe_items, ...r }) => ({
           ...r,
           recipe_items: recipe_items.map(({ ingredients: _i, units: _u, ...it }) => it),
         }))}

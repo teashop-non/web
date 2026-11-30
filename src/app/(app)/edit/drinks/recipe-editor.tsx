@@ -12,7 +12,7 @@ type Enums = Database["public"]["Enums"];
 type RecipeRow = Database["public"]["Tables"]["recipes"]["Row"];
 type ItemRow = Database["public"]["Tables"]["recipe_items"]["Row"];
 
-export type EditorRecipe = RecipeRow & { recipe_items: ItemRow[] };
+export type EditorRecipe = RecipeRow & { recipe_items: ItemRow[]; recipe_sweetness: { level_id: string; amount: number }[] };
 export type Library = {
   categories: { id: string; name: string }[];
   ingredients: { id: string; name: string; category_id: string | null; default_unit: string | null; default_amount: number | null }[];
@@ -38,6 +38,10 @@ type Header = {
   steep_seconds: string;
   brew_notes: string;
   notes: string;
+  sugar_ingredient_id: string;
+  sugar_unit: string;
+  /** 甜度 id → 糖量；空白 = 不提供這個甜度 */
+  sweetness: Record<string, string>;
 };
 type Draft = { rows: Row[]; header: Header };
 
@@ -69,6 +73,9 @@ function draftFrom(r?: EditorRecipe): Draft {
       steep_seconds: s(r?.steep_seconds),
       brew_notes: s(r?.brew_notes),
       notes: s(r?.notes),
+      sugar_ingredient_id: s(r?.sugar_ingredient_id),
+      sugar_unit: r?.sugar_unit ?? "g",
+      sweetness: Object.fromEntries((r?.recipe_sweetness ?? []).map((sw) => [sw.level_id, s(sw.amount)])),
     },
   };
 }
@@ -83,11 +90,13 @@ export function RecipeEditor({
   drinkId,
   brandId,
   cupSizes,
+  levels,
   recipes,
   library,
 }: {
   drinkId: string;
   brandId: string;
+  levels: { id: string; name: string }[];
   cupSizes: Enums["cup_size"][];
   recipes: EditorRecipe[];
   library: Library;
@@ -188,7 +197,12 @@ export function RecipeEditor({
         cup_size: cup,
         temp,
         new_version: newVersion && Boolean(thisRecipe),
-        header: draft.header,
+        header: {
+          ...draft.header,
+          sweetness: levels
+            .filter((l) => (draft.header.sweetness[l.id] ?? "").trim() !== "")
+            .map((l) => ({ level_id: l.id, amount: draft.header.sweetness[l.id] })),
+        },
         items: draft.rows.map((row) => ({
           ingredient_id: row.ingredient_id,
           amount: row.amount,
@@ -352,6 +366,41 @@ export function RecipeEditor({
           ＋ 新增原料
         </button>
       </div>
+
+      <div className="form-section-title" style={{ marginTop: 18 }}>糖量（依甜度）</div>
+      {levels.length === 0 ? (
+        <p className="form-hint" style={{ marginBottom: 10 }}>這個品牌還沒設定甜度選項。</p>
+      ) : (
+        <>
+          <div className="form-row">
+            <div className="form-group" style={{ flex: 2 }}>
+              <label className="form-label">用哪種糖</label>
+              <select className="form-select" value={h.sugar_ingredient_id} onChange={setH("sugar_ingredient_id")}>
+                <option value="">—</option>
+                {ings.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+              </select>
+            </div>
+            <div className="form-group narrow">
+              <label className="form-label">單位</label>
+              <select className="form-select" value={h.sugar_unit} onChange={setH("sugar_unit")}>
+                {library.units.map((u) => <option key={u.code} value={u.code}>{u.label}</option>)}
+              </select>
+            </div>
+            {levels.map((l) => (
+              <div key={l.id} className="form-group narrow">
+                <label className="form-label">{l.name}</label>
+                <input
+                  className="form-input"
+                  inputMode="decimal"
+                  value={h.sweetness[l.id] ?? ""}
+                  onChange={(e) => update({ ...draft, header: { ...h, sweetness: { ...h.sweetness, [l.id]: e.target.value } } })}
+                />
+              </div>
+            ))}
+          </div>
+          <p className="form-hint" style={{ marginBottom: 10 }}>每個甜度填一個糖量；不加糖填 0；空白 = 這杯不提供這個甜度。</p>
+        </>
+      )}
 
       <div className="form-section-title" style={{ marginTop: 18 }}>淬茶參數</div>
       <div className="form-row">

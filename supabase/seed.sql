@@ -98,3 +98,10 @@ join (values
 ) as v(name, sort_order) on true
 where sec.slug = 'main'
   and not exists (select 1 from public.series s where s.section_id = sec.id and s.name = v.name);
+
+-- 甜度選項 (劑量表每個甜度各記一個糖量) -------------------------------------------
+insert into public.sweetness_levels (brand_id, name, sort_order)
+select b.id, v.name, v.sort_order
+from public.brands b
+join (values ('sanqian', '完美', 1), ('sanqian', '輕盈', 2)) as v(slug, name, sort_order) on v.slug = b.slug
+on conflict (brand_id, name) do nothing;
