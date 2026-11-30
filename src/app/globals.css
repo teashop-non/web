@@ -59,7 +59,7 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 /* 全站基礎字級：改這一行即可整體縮放（原 13px） */
-html { font-size: 18px; }
+html { font-size: 16px; }
 html, body { background: #f6f4ec; }
 body {
   font-family: var(--font-noto-sans-tc), "Noto Sans TC", sans-serif;
