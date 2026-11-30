@@ -60,7 +60,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { background: #f6f4ec; }
 body {
-  font-family: "Noto Sans TC", "Inter", system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;
+  font-family: var(--font-noto-sans-tc), "Noto Sans TC", sans-serif;
   color: var(--text);
   font-size: 13px;
   line-height: 1.6;
