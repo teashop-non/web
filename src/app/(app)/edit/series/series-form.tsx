@@ -43,7 +43,7 @@ export function SeriesForm({
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setF({ ...f, [k]: e.target.value });
 
-  function save() {
+  function save(thenAddDrink = false) {
     setError(null);
     start(async () => {
       const r = await saveSeries({
@@ -61,7 +61,8 @@ export function SeriesForm({
         cover_path: initial.cover_path ?? null,
       });
       if (!r.ok) return setError(r.fieldErrors ? `${r.error}：${Object.keys(r.fieldErrors).join("、")}` : r.error);
-      if (!initial.id) router.push(`/edit/series/${r.data.id}`);
+      if (!initial.id)
+        router.push(thenAddDrink ? `/edit/drinks/new?series=${r.data.id}&created=1` : `/edit/series/${r.data.id}`);
       else {
         toast.show("✓ 已儲存");
         router.refresh();
@@ -85,7 +86,16 @@ export function SeriesForm({
         {initial.id && <span className="edit-badge">{initial.name}</span>}
         <div className="edit-actions">
           <Link href={`/${brandSlug}`} className="btn ghost">取消</Link>
-          <button className="btn primary" onClick={save} disabled={pending}>{pending ? "儲存中…" : "儲存"}</button>
+          {initial.id ? (
+            <button className="btn primary" onClick={() => save()} disabled={pending}>{pending ? "儲存中…" : "儲存"}</button>
+          ) : (
+            <>
+              <button className="btn" onClick={() => save()} disabled={pending}>只存系列</button>
+              <button className="btn primary" onClick={() => save(true)} disabled={pending}>
+                {pending ? "儲存中…" : "儲存，接著新增品項 →"}
+              </button>
+            </>
+          )}
         </div>
       </div>
       {error && <p className="form-error" style={{ marginBottom: 12 }}>{error}</p>}

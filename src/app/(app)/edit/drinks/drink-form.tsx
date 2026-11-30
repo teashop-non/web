@@ -75,6 +75,7 @@ export function DrinkForm({
         {initial.id && <span className="edit-badge">{initial.name}</span>}
         <div className="edit-actions">
           {initial.id && <Link href={`/drinks/${initial.id}`} className="btn ghost">看瀏覽頁</Link>}
+          {initial.id && <Link href={`/edit/drinks/new?series=${f.series_id}`} className="btn">＋ 同系列再加一個品項</Link>}
           <Link href={cancelHref} className="btn ghost">{initial.id ? "回系列" : "取消"}</Link>
           <button className="btn primary" onClick={save} disabled={pending}>{pending ? "儲存中…" : "儲存品項"}</button>
         </div>

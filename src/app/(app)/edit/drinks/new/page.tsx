@@ -4,9 +4,9 @@ import { requireEditorPage } from "@/lib/auth";
 import { getBrandSeriesOptions, getSeriesBrand } from "@/lib/queries/edit";
 import { DrinkForm } from "../drink-form";
 
-export default async function NewDrinkPage({ searchParams }: { searchParams: Promise<{ series?: string }> }) {
+export default async function NewDrinkPage({ searchParams }: { searchParams: Promise<{ series?: string; created?: string }> }) {
   await requireEditorPage();
-  const { series: seriesId } = await searchParams;
+  const { series: seriesId, created } = await searchParams;
   if (!seriesId) {
     return (
       <Shell brandSlug="sanqian" tab="edit">
@@ -22,6 +22,11 @@ export default async function NewDrinkPage({ searchParams }: { searchParams: Pro
       <div className="crumbs">
         <Link href={`/${brand.slug}`}>{brand.name}</Link> / <Link href={`/edit/series/${series.id}`}>{series.name}</Link> / 新增品項
       </div>
+      {created && (
+        <div className="notice">
+          ✓ 系列「{series.name}」已建立。接著新增這個系列的第一個品項，不想現在加可以按「取消」回系列。
+        </div>
+      )}
       <DrinkForm initial={{ series_id: series.id }} seriesOptions={options} cancelHref={`/edit/series/${series.id}`} />
     </Shell>
   );
