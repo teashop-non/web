@@ -8,6 +8,8 @@ import { ORIGIN_TYPE, PRODUCT_STATUS } from "@/lib/labels";
 import { ConfirmButton } from "@/components/confirm-button";
 import { useToast } from "@/components/toast";
 import type { Database } from "@/lib/database.types";
+import { SalesScriptSection, StoreKitSection } from "./sales-store-fields";
+import { initSalesStore, type SalesStoreValues } from "@/lib/store-kit";
 
 type Series = Database["public"]["Tables"]["series"]["Row"];
 type Section = { id: string; name: string };
@@ -40,6 +42,8 @@ export function SeriesForm({
     common_notes: initial.common_notes ?? "",
     status: initial.status ?? "developing",
   });
+  const [ss, setSs] = useState<SalesStoreValues>(() => initSalesStore(initial));
+  const patchSs = (p: Partial<SalesStoreValues>) => setSs((cur) => ({ ...cur, ...p }));
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setF({ ...f, [k]: e.target.value });
 
@@ -59,6 +63,8 @@ export function SeriesForm({
         status: f.status as Series["status"],
         sort_order: initial.sort_order ?? 0,
         cover_path: initial.cover_path ?? null,
+        ...ss,
+        serving_mode: ss.serving_mode || null,
       });
       if (!r.ok) return setError(r.fieldErrors ? `${r.error}：${Object.keys(r.fieldErrors).join("、")}` : r.error);
       if (!initial.id)
@@ -100,7 +106,14 @@ export function SeriesForm({
       </div>
       {error && <p className="form-error" style={{ marginBottom: 12 }}>{error}</p>}
 
-      <div className="form-section">
+      <nav className="form-toc" aria-label="跳到">
+        <a href="#basic">基本資訊</a>
+        <a href="#origin">緣由與注意事項</a>
+        <a href="#sales">銷售話術</a>
+        <a href="#store">門市資訊</a>
+      </nav>
+
+      <div className="form-section" id="basic">
         <div className="form-section-title">基本資訊</div>
         <div className="form-row">
           <div className="form-group">
@@ -141,7 +154,7 @@ export function SeriesForm({
         </div>
       </div>
 
-      <div className="form-section">
+      <div className="form-section" id="origin">
         <div className="form-section-title">緣由與注意事項</div>
         <div className="form-row">
           <div className="form-group narrow" style={{ flex: "0 0 180px" }}>
@@ -162,6 +175,13 @@ export function SeriesForm({
             <textarea className="form-textarea" value={f.common_notes} onChange={set("common_notes")} placeholder="整個系列共通的注意事項；個別品項的寫在品項裡" />
           </div>
         </div>
+      </div>
+
+      <SalesScriptSection v={ss} patch={patchSs} />
+      <StoreKitSection v={ss} patch={patchSs} />
+
+      <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginBottom: 16 }}>
+        <button className="btn primary" onClick={() => save()} disabled={pending}>{pending ? "儲存中…" : initial.id ? "儲存" : "儲存系列"}</button>
       </div>
 
       {initial.id && (

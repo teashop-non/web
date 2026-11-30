@@ -48,9 +48,14 @@ export async function Shell({
         </div>
         <div className="nav-right">
           {editor && (
-            <Link href={`/edit/series/new?brand=${brand.slug}`} className="nav-add-btn">
-              ＋ 新增系列
-            </Link>
+            <>
+              <Link href={`/edit/drinks/new?brand=${brand.slug}`} className="nav-add-btn">
+                ＋ 新增品項
+              </Link>
+              <Link href={`/edit/series/new?brand=${brand.slug}`} className="nav-add-btn">
+                ＋ 新增系列
+              </Link>
+            </>
           )}
           <details className="nav-menu">
             <summary className="nav-avatar" title={name}>

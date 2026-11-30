@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Constants } from "@/lib/database.types";
-import { INGREDIENT_STATUS } from "@/lib/labels";
+import { INGREDIENT_STATUS, SALES_CHANNEL, SERVING_MODE, STORE_TYPE } from "@/lib/labels";
 
 const E = Constants.public.Enums;
 
@@ -35,6 +35,20 @@ const id = z.uuid();
 const name = z.string().trim().min(1, "必填").max(200);
 
 // ---------------------------------------------------------------- 系列
+/** 多筆列: 文字欄位一律 trim，整列都空白的就不存 */
+const cell = z.string().trim().max(1000).default("");
+const qaRow = z.object({ q: cell, a: cell });
+const deliveryRow = z.object({ platform: cell, name: cell, price: cell, description: cell });
+const couponRow = z.object({
+  name: cell,
+  offer: cell,
+  starts_on: z.string().trim().default("").refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "日期格式 YYYY-MM-DD"),
+  ends_on: z.string().trim().default("").refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "日期格式 YYYY-MM-DD"),
+});
+function dropEmpty<T extends Record<string, string>>(rows: T[]): T[] {
+  return rows.filter((r) => Object.values(r).some((v) => v !== ""));
+}
+
 export const seriesSchema = z.object({
   id: id.optional(),
   section_id: id,
@@ -49,6 +63,17 @@ export const seriesSchema = z.object({
   owner_id: id.nullish().transform((v) => v ?? null),
   cover_path: optText,
   sort_order: z.number().int().default(0),
+  // 銷售話術
+  sales_pitch: optText,
+  sales_qa: z.array(qaRow).max(50).default([]).transform(dropEmpty),
+  // 門市資訊
+  store_types: z.array(z.enum(Object.keys(STORE_TYPE) as [keyof typeof STORE_TYPE])).default([]),
+  sales_channels: z.array(z.enum(Object.keys(SALES_CHANNEL) as [keyof typeof SALES_CHANNEL])).default([]),
+  delivery_listings: z.array(deliveryRow).max(50).default([]).transform(dropEmpty),
+  store_events: optText,
+  coupons: z.array(couponRow).max(50).default([]).transform(dropEmpty),
+  serving_mode: z.enum(Object.keys(SERVING_MODE) as [keyof typeof SERVING_MODE]).nullish().transform((v) => v ?? null),
+  serving_options: optText,
 });
 export type SeriesInput = z.input<typeof seriesSchema>;
 

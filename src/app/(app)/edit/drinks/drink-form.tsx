@@ -8,17 +8,24 @@ import { PRODUCT_STATUS } from "@/lib/labels";
 import { ConfirmButton } from "@/components/confirm-button";
 import { useToast } from "@/components/toast";
 import type { Database } from "@/lib/database.types";
+import type { SeriesPickerLine } from "@/lib/queries/edit";
+import { SeriesPicker } from "./series-picker";
 
 type Drink = Database["public"]["Tables"]["drinks"]["Row"];
 
 /** 品項的基本資訊 + 飲品介紹 + 話術 */
 export function DrinkForm({
   initial,
-  seriesOptions,
+  seriesLines,
+  brandSlug,
+  startLine,
   cancelHref,
 }: {
+  /** series_id 空字串 = 還沒選系列 (從品牌頁直接新增品項) */
   initial: Partial<Drink> & { series_id: string };
-  seriesOptions: { id: string; label: string }[];
+  seriesLines: SeriesPickerLine[];
+  brandSlug: string;
+  startLine?: string;
   cancelHref: string;
 }) {
   const router = useRouter();
@@ -43,6 +50,7 @@ export function DrinkForm({
 
   function save() {
     setError(null);
+    if (!f.series_id) return setError("請先選這個品項屬於哪個系列");
     start(async () => {
       const r = await saveDrink({
         id: initial.id,
@@ -85,12 +93,18 @@ export function DrinkForm({
       <div className="form-section">
         <div className="form-section-title">基本資訊</div>
         <div className="form-row">
-          <div className="form-group" style={{ flex: 2 }}>
-            <label className="form-label">系列</label>
-            <select className="form-select" value={f.series_id} onChange={set("series_id")}>
-              {seriesOptions.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-            </select>
+          <div className="form-group" style={{ flexBasis: "100%" }}>
+            <label className="form-label">系列 *</label>
+            <SeriesPicker
+              lines={seriesLines}
+              value={f.series_id}
+              onChange={(series_id) => setF((cur) => ({ ...cur, series_id }))}
+              brandSlug={brandSlug}
+              startLine={startLine}
+            />
           </div>
+        </div>
+        <div className="form-row">
           <div className="form-group">
             <label className="form-label">狀態</label>
             <select className="form-select" value={f.status} onChange={set("status")}>

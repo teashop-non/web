@@ -36,7 +36,7 @@ export default async function EditDrinkPage({ params }: { params: Promise<{ id: 
       <div className="crumbs">
         <Link href={`/${brand.slug}`}>{brand.name}</Link> / <Link href={`/edit/series/${series.id}`}>{series.name}</Link> / {drink.name}
       </div>
-      <DrinkForm initial={base} seriesOptions={options} cancelHref={`/edit/series/${series.id}`} />
+      <DrinkForm initial={base} seriesLines={options} brandSlug={brand.slug} cancelHref={`/edit/series/${series.id}`} />
       <DrinkImageUpload drinkId={drink.id} url={drink.image_path ? urls[drink.image_path] ?? null : null} />
       <RecipeEditor
         drinkId={drink.id}

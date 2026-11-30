@@ -4,6 +4,7 @@ import { Shell } from "@/components/shell";
 import { canEdit, getCurrentProfile } from "@/lib/auth";
 import { getDrinkDetail, getSweetnessLevels } from "@/lib/queries/catalog";
 import { signMediaUrls } from "@/lib/storage.server";
+import { SeriesSalesStore } from "@/components/series-sales-store";
 import {
   ASSET_KIND,
   CUP_SIZE,
@@ -165,6 +166,8 @@ export default async function DrinkPage({ params }: { params: Promise<{ id: stri
           {r.notes && <p className="block-text" style={{ marginTop: 8 }}>{r.notes}</p>}
         </div>
       ))}
+
+      <SeriesSalesStore series={series} />
 
       <div className="form-section">
         <div className="form-section-title">上市區域、日期與銷量</div>
