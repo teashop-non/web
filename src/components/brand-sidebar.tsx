@@ -46,6 +46,8 @@ export async function BrandSidebar({
           ))}
         </>
       )}
+      <div className="sb-divider" />
+      <Link href={`/themes?brand=${brandSlug}`} className="sb-item">＃ 主題比較</Link>
       {extra}
     </aside>
   );

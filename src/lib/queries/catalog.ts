@@ -83,20 +83,31 @@ export async function getBrandCatalog(slug: string) {
   return { brand, sections, markets };
 }
 
-/** 同一個 theme_tag (例如「抹茶」) 在各市場的系列，並排比較用 */
-export async function getSeriesByTheme(themeTag: string) {
-  const supabase = await createClient();
+/** 同一個 theme_tag (例如「抹茶」) 在各分區 / 品牌的系列，並排比較用 */
+export const getSeriesByTheme = cachedQuery("series-by-theme", async (supabase, themeTag: string) => {
   const { data, error } = await supabase
     .from("series")
     .select(
-      `id, name, theme_tag, origin_note, common_notes,
-       sections!inner ( name, brands!inner ( slug, name ) ),
-       drinks ( id, name, flavor, mouthfeel, visual, image_path )`,
+      `id, name, theme_tag, status, okr_year, origin_type, origin_note, common_notes,
+       series_markets ( market_id, markets ( name ) ),
+       sections!inner ( slug, name, sort_order, brands!inner ( slug, name, sort_order ) ),
+       drinks ( id, name, status, flavor, mouthfeel, visual, image_path, sort_order,
+                launches ( status, launch_date, end_date, price, currency, markets ( name ) ) )`,
     )
-    .eq("theme_tag", themeTag);
+    .eq("theme_tag", themeTag)
+    .order("sort_order", { referencedTable: "drinks" });
   if (error) throw error;
   return data;
-}
+});
+
+/** 所有主題標籤 (含系列數)，比較頁的標籤列表用 */
+export const getThemeTags = cachedQuery("theme-tags", async (supabase) => {
+  const { data, error } = await supabase.from("series").select("theme_tag").not("theme_tag", "is", null);
+  if (error) throw error;
+  const counts = new Map<string, number>();
+  for (const r of data) if (r.theme_tag) counts.set(r.theme_tag, (counts.get(r.theme_tag) ?? 0) + 1);
+  return [...counts].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+});
 
 /** 品項完整頁: 介紹 / 劑量表 (所有版本) / 主要原料 / 上市 + 銷量 / 素材 */
 const fetchDrinkDetail = cachedQuery("drink-detail", async (supabase, drinkId: string) => {

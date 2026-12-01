@@ -112,6 +112,7 @@ export function SeriesForm({
         {initial.id && <span className="edit-badge">{initial.name}</span>}
         {initial.id && dirty && <span className="unsaved-hint">● 尚未儲存</span>}
         <div className="edit-actions">
+          {initial.id && <Link href={`/history?brand=${brandSlug}&series=${initial.id}`} className="btn ghost">修改紀錄</Link>}
           <Link href={sectionHref} className="btn ghost">{initial.id ? "回列表" : "取消"}</Link>
           {initial.id ? (
             <button className="btn primary" onClick={() => save()} disabled={pending}>{pending ? "儲存中…" : "儲存系列"}</button>
@@ -172,7 +173,7 @@ export function SeriesForm({
           <div className="form-group">
             <label className="form-label">主題標籤（選填）</label>
             <input className="form-input" value={f.theme_tag} onChange={set("theme_tag")} placeholder="例如：抹茶" />
-            <span className="form-hint">不同分區、同主題的系列填一樣的標籤 (例如都填「抹茶」)，列表上會顯示 #抹茶</span>
+            <span className="form-hint">不同分區、同主題的系列填一樣的標籤 (例如都填「抹茶」)，就能在「主題比較」頁並排看</span>
           </div>
         </div>
       </div>

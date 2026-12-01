@@ -91,6 +91,7 @@ export function DrinkForm({
         {initial.id && dirty && <span className="unsaved-hint">● 尚未儲存</span>}
         <div className="edit-actions">
           {initial.id && <Link href={`/drinks/${initial.id}`} className="btn ghost">看瀏覽頁</Link>}
+          {initial.id && <Link href={`/history?brand=${brandSlug}&drink=${initial.id}`} className="btn ghost">修改紀錄</Link>}
           {initial.id && <Link href={`/edit/drinks/new?series=${f.series_id}`} className="btn">＋ 同系列再加一個品項</Link>}
           <Link href={cancelHref} className="btn ghost">{initial.id ? "回系列" : "取消"}</Link>
           <button className="btn primary" onClick={save} disabled={pending}>{pending ? "儲存中…" : initial.id ? "儲存品項" : "建立品項"}</button>

@@ -2,11 +2,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { Shell } from "@/components/shell";
 import { BrandSidebar } from "@/components/brand-sidebar";
-import { SelectNav } from "@/components/select-nav";
+import { MarketFilter } from "@/components/market-filter";
 import { canEdit, getCurrentProfile } from "@/lib/auth";
 import { getBrandCatalog } from "@/lib/queries/catalog";
 import { signMediaUrls } from "@/lib/storage.server";
-import { flattenMarkets, marketOptionLabel, withAncestors } from "@/lib/markets";
+import { flattenMarkets, withAncestors } from "@/lib/markets";
 import { ORIGIN_TYPE, badgeClass, displayStatus, formatNum, placeholderClass } from "@/lib/labels";
 
 type SP = { section?: string; status?: string; market?: string };
@@ -74,12 +74,13 @@ export default async function CatalogPage({
 
   // ---------- 目前分區 + 篩選
   const section = enriched.find((s) => s.slug === sp.section) ?? enriched[0];
-  const statusFilter = sp.status === "dev" || sp.status === "live" ? sp.status : "all";
+  const statusFilter = sp.status === "dev" || sp.status === "live" || sp.status === "archived" ? sp.status : "all";
   const filterMarket = sp.market ? markets.find((m) => m.code === sp.market) : undefined;
   const filterUp = filterMarket ? withAncestors(markets, [filterMarket.id]) : new Set<string>();
   const rows = (section?.series ?? []).filter((s) => {
     if (statusFilter === "dev" && s.statusKey !== "developing") return false;
     if (statusFilter === "live" && !s.isLive) return false;
+    if (statusFilter === "archived" && s.statusKey !== "archived") return false;
     if (filterMarket) {
       // 系列勾的區域在篩選區域底下，或系列勾的是篩選區域的上層 (例如勾「整個亞太」、篩新加坡)
       const below = s.marketScope.has(filterMarket.id);
@@ -146,26 +147,20 @@ export default async function CatalogPage({
           <div className="page-sub">{brand.name} · 點一個系列展開看品項細節</div>
         </div>
         <div className="filter-row">
-          <Link href={qs({ status: "all" })} className={`filter-pill ${statusFilter === "all" ? "on" : ""}`}>全部</Link>
-          <Link href={qs({ status: "dev" })} className={`filter-pill ${statusFilter === "dev" ? "on" : ""}`}>研發中</Link>
-          <Link href={qs({ status: "live" })} className={`filter-pill ${statusFilter === "live" ? "on" : ""}`}>已上市</Link>
-          <SelectNav
-            value={sp.market ?? ""}
-            options={[
-              { value: "", label: "區域：全部", href: qs({ market: undefined }) },
-              ...flattenMarkets(markets.filter((m) => m.is_active || m.code === sp.market)).map((m) => ({
-                value: m.code,
-                label: marketOptionLabel(m),
-                href: qs({ market: m.code }),
-              })),
-            ]}
-          />
+          <MarketFilter markets={markets} value={sp.market} hrefFor={(code) => qs({ market: code })} />
           {editor && section && (
             <Link href={`/edit/series/new?brand=${brand.slug}&section=${section.slug}`} className="btn primary sm">
               ＋ 新增系列
             </Link>
           )}
         </div>
+      </div>
+
+      <div className="filter-row" style={{ marginBottom: 16 }}>
+        <Link href={qs({ status: "all" })} className={`filter-pill ${statusFilter === "all" ? "on" : ""}`}>全部狀態</Link>
+        <Link href={qs({ status: "dev" })} className={`filter-pill ${statusFilter === "dev" ? "on" : ""}`}>研發中</Link>
+        <Link href={qs({ status: "live" })} className={`filter-pill ${statusFilter === "live" ? "on" : ""}`}>已上市</Link>
+        <Link href={qs({ status: "archived" })} className={`filter-pill ${statusFilter === "archived" ? "on" : ""}`}>已下架</Link>
       </div>
 
       {rows.length === 0 ? (
@@ -188,7 +183,7 @@ export default async function CatalogPage({
                 <span className="acc-chevron">▶</span>
                 <span className="acc-name">
                   {s.name}
-                  {s.theme_tag && <small>#{s.theme_tag}</small>}
+                  {s.theme_tag && <Link href={`/themes?brand=${brand.slug}&tag=${encodeURIComponent(s.theme_tag)}`} title="看同主題的系列並排比較"><small>#{s.theme_tag}</small></Link>}
                 </span>
                 <span className="m-tags hide-sm">
                   {s.marketNames.length ? s.marketNames.map((m) => <span key={m} className="m-tag">{m}</span>) : <span className="muted">—</span>}
