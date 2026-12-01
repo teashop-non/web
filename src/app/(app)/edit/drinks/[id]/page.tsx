@@ -10,8 +10,15 @@ import { RecipeEditor } from "../recipe-editor";
 import { LaunchesEditor } from "../launches-editor";
 import { AssetsEditor } from "../assets-editor";
 
-export default async function EditDrinkPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditDrinkPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ created?: string }>;
+}) {
   const { id } = await params;
+  const { created } = await searchParams;
   // 權限檢查和資料查詢同時進行 (不是編輯者會被導走，查到的資料本來就是登入者可讀的)
   const [, { drink }, library] = await Promise.all([requireEditorPage(), getDrinkDetail(id), getIngredientLibrary()]);
   const brand = drink.series.sections.brands;
@@ -34,8 +41,22 @@ export default async function EditDrinkPage({ params }: { params: Promise<{ id: 
   return (
     <Shell brandSlug={brand.slug} tab="edit">
       <div className="crumbs">
-        <Link href={`/${brand.slug}`}>{brand.name}</Link> / <Link href={`/edit/series/${series.id}`}>{series.name}</Link> / {drink.name}
+        <Link href={`/${brand.slug}`}>{brand.name}</Link> /{" "}
+        <Link href={`/${brand.slug}?section=${series.sections.slug}`}>{series.sections.name}</Link> /{" "}
+        <Link href={`/edit/series/${series.id}`}>{series.name}</Link> / {drink.name}
       </div>
+      {created && (
+        <div className="notice">
+          ✓ 品項「{drink.name}」已建立。接著依序完成：上傳圖片 → 劑量表 → 上市紀錄（可以用下面的按鈕跳過去）。
+        </div>
+      )}
+      <nav className="form-toc" aria-label="跳到">
+        <a href="#basic">基本資訊</a>
+        <a href="#image">圖片</a>
+        <a href="#recipe">劑量表{recipes.some((r) => r.is_current) ? " ✓" : ""}</a>
+        <a href="#launches">上市紀錄{launches.length ? ` (${launches.length})` : ""}</a>
+        <a href="#assets">素材{assets.length ? ` (${assets.length})` : ""}</a>
+      </nav>
       <DrinkForm initial={base} seriesLines={options} brandSlug={brand.slug} cancelHref={`/edit/series/${series.id}`} />
       <DrinkImageUpload drinkId={drink.id} url={drink.image_path ? urls[drink.image_path] ?? null : null} />
       <RecipeEditor
@@ -54,6 +75,7 @@ export default async function EditDrinkPage({ params }: { params: Promise<{ id: 
         drinkId={drink.id}
         launches={launches.map(({ markets: _m, sales_stats: _s, ...l }) => l)}
         markets={markets}
+        seriesMarketIds={series.series_markets.map((m) => m.market_id)}
       />
       <AssetsEditor drinkId={drink.id} assets={assets} urls={urls} />
     </Shell>

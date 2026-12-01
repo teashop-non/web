@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorText } from "@/lib/form-error";
+
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { archiveIngredient, saveIngredient } from "@/lib/actions/ingredients";
@@ -67,7 +69,7 @@ export function IngredientForm({
         image_path: initial?.image_path ?? null,
         is_active: true,
       });
-      if (!r.ok) return setError(r.error);
+      if (!r.ok) return setError(actionErrorText(r));
       toast.show("✓ 原料已儲存");
       router.push(`/ingredients?brand=${brandSlug}&id=${r.data.id}`);
       router.refresh();
@@ -152,7 +154,7 @@ export function IngredientForm({
             onConfirm={() =>
               start(async () => {
                 const r = await archiveIngredient({ id: initial.id });
-                if (!r.ok) return setError(r.error);
+                if (!r.ok) return setError(actionErrorText(r));
                 router.push(`/ingredients?brand=${brandSlug}`);
                 router.refresh();
               })

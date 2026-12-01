@@ -276,6 +276,7 @@ img { display: block; max-width: 100%; }
 .edit-topbar { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
 .edit-title { font-size: 1.3846rem; font-weight: 700; }
 .edit-badge { font-size: 0.8462rem; padding: 3px 10px; border-radius: var(--r-sm); background: var(--surface3); color: var(--text2); border: 1px solid var(--border); }
+.unsaved-hint { font-size: 0.8462rem; color: #b5651d; font-weight: 500; }
 .edit-actions { margin-left: auto; display: flex; gap: 8px; }
 .form-section { margin-bottom: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 16px; }
 .form-section-title {

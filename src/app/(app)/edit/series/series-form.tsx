@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorText } from "@/lib/form-error";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -12,9 +13,10 @@ import { SalesScriptSection, StoreKitSection } from "./sales-store-fields";
 import { initSalesStore, type SalesStoreValues } from "@/lib/store-kit";
 import { MarketPicker } from "@/components/market-picker";
 import type { Market } from "@/lib/markets";
+import { useUnsavedWarning } from "@/components/use-unsaved-warning";
 
 type Series = Database["public"]["Tables"]["series"]["Row"];
-type Section = { id: string; name: string };
+type Section = { id: string; name: string; slug?: string };
 
 export function SeriesForm({
   brandSlug,
@@ -49,6 +51,11 @@ export function SeriesForm({
   const [marketIds, setMarketIds] = useState<string[]>(initial.market_ids ?? []);
   const [ss, setSs] = useState<SalesStoreValues>(() => initSalesStore(initial));
   const patchSs = (p: Partial<SalesStoreValues>) => setSs((cur) => ({ ...cur, ...p }));
+  // 和最後一次儲存的內容比，有差就是還沒存
+  const snapshot = JSON.stringify([f, [...marketIds].sort(), ss]);
+  const [saved, setSaved] = useState(snapshot);
+  const dirty = snapshot !== saved;
+  useUnsavedWarning(dirty);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setF({ ...f, [k]: e.target.value });
 
@@ -72,22 +79,29 @@ export function SeriesForm({
         serving_mode: ss.serving_mode || null,
         market_ids: marketIds,
       });
-      if (!r.ok) return setError(r.fieldErrors ? `${r.error}：${Object.keys(r.fieldErrors).join("、")}` : r.error);
+      if (!r.ok) return setError(actionErrorText(r));
+      setSaved(snapshot);
       if (!initial.id)
         router.push(thenAddDrink ? `/edit/drinks/new?series=${r.data.id}&created=1` : `/edit/series/${r.data.id}`);
       else {
-        toast.show("✓ 已儲存");
+        toast.show("✓ 系列已儲存");
         router.refresh();
       }
     });
   }
+
+  // 取消 / 刪除後回到這個系列所在的分區
+  const sectionHref = (() => {
+    const slug = sections.find((x) => x.id === (initial.section_id || f.section_id))?.slug;
+    return `/${brandSlug}${slug ? `?section=${slug}` : ""}`;
+  })();
 
   function remove() {
     if (!initial.id) return;
     start(async () => {
       const r = await deleteSeries({ id: initial.id! });
       if (!r.ok) return setError(r.error);
-      router.push(`/${brandSlug}`);
+      router.push(sectionHref);
     });
   }
 
@@ -96,10 +110,11 @@ export function SeriesForm({
       <div className="edit-topbar">
         <div className="edit-title">{initial.id ? "編輯系列" : "新增系列"}</div>
         {initial.id && <span className="edit-badge">{initial.name}</span>}
+        {initial.id && dirty && <span className="unsaved-hint">● 尚未儲存</span>}
         <div className="edit-actions">
-          <Link href={`/${brandSlug}`} className="btn ghost">取消</Link>
+          <Link href={sectionHref} className="btn ghost">{initial.id ? "回列表" : "取消"}</Link>
           {initial.id ? (
-            <button className="btn primary" onClick={() => save()} disabled={pending}>{pending ? "儲存中…" : "儲存"}</button>
+            <button className="btn primary" onClick={() => save()} disabled={pending}>{pending ? "儲存中…" : "儲存系列"}</button>
           ) : (
             <>
               <button className="btn" onClick={() => save()} disabled={pending}>只存系列</button>
@@ -156,7 +171,7 @@ export function SeriesForm({
           <div className="form-group">
             <label className="form-label">主題標籤（選填）</label>
             <input className="form-input" value={f.theme_tag} onChange={set("theme_tag")} placeholder="例如：抹茶" />
-            <span className="form-hint">不同市場同主題的系列填一樣的，就能並排比較</span>
+            <span className="form-hint">不同分區、同主題的系列填一樣的標籤 (例如都填「抹茶」)，列表上會顯示 #抹茶</span>
           </div>
         </div>
       </div>
@@ -168,7 +183,7 @@ export function SeriesForm({
         </div>
         <MarketPicker markets={markets} value={marketIds} onChange={setMarketIds} />
         <p className="form-hint" style={{ marginTop: 8 }}>
-          勾這個系列在哪些區域上市；選「整個亞太」= 亞太全部。品項的上市日期、價格還是在品項的「上市資訊」填。
+          勾這個系列在哪些區域上市；選「整個亞太」= 亞太全部。品項實際的上市日期、定價在品項編輯頁的「上市紀錄」填，選區域時會優先列出這裡勾的。
         </p>
       </div>
 
@@ -199,7 +214,16 @@ export function SeriesForm({
       <StoreKitSection v={ss} patch={patchSs} />
 
       <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginBottom: 16 }}>
-        <button className="btn primary" onClick={() => save()} disabled={pending}>{pending ? "儲存中…" : initial.id ? "儲存" : "儲存系列"}</button>
+        {initial.id ? (
+          <button className="btn primary" onClick={() => save()} disabled={pending}>{pending ? "儲存中…" : "儲存系列"}</button>
+        ) : (
+          <>
+            <button className="btn" onClick={() => save()} disabled={pending}>只存系列</button>
+            <button className="btn primary" onClick={() => save(true)} disabled={pending}>
+              {pending ? "儲存中…" : "儲存，接著新增品項 →"}
+            </button>
+          </>
+        )}
       </div>
 
       {initial.id && (

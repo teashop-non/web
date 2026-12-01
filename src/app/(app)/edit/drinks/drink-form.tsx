@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorText } from "@/lib/form-error";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -10,6 +11,7 @@ import { useToast } from "@/components/toast";
 import type { Database } from "@/lib/database.types";
 import type { SeriesPickerLine } from "@/lib/queries/edit";
 import { SeriesPicker } from "./series-picker";
+import { useUnsavedWarning } from "@/components/use-unsaved-warning";
 
 type Drink = Database["public"]["Tables"]["drinks"]["Row"];
 
@@ -45,6 +47,10 @@ export function DrinkForm({
     pitch: initial.pitch ?? "",
     pitch_en: initial.pitch_en ?? "",
   });
+  // 和最後一次儲存的內容比，有差就是還沒存
+  const [saved, setSaved] = useState(() => JSON.stringify(f));
+  const dirty = JSON.stringify(f) !== saved;
+  useUnsavedWarning(dirty);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setF({ ...f, [k]: e.target.value });
 
@@ -59,8 +65,9 @@ export function DrinkForm({
         image_path: initial.image_path ?? null,
         sort_order: initial.sort_order ?? 0,
       });
-      if (!r.ok) return setError(r.fieldErrors ? `${r.error}：${Object.keys(r.fieldErrors).join("、")}` : r.error);
-      if (!initial.id) router.push(`/edit/drinks/${r.data.id}`);
+      if (!r.ok) return setError(actionErrorText(r));
+      setSaved(JSON.stringify(f));
+      if (!initial.id) router.push(`/edit/drinks/${r.data.id}?created=1`);
       else {
         toast.show("✓ 品項已儲存");
         router.refresh();
@@ -81,16 +88,17 @@ export function DrinkForm({
       <div className="edit-topbar">
         <div className="edit-title">{initial.id ? "編輯品項" : "新增品項"}</div>
         {initial.id && <span className="edit-badge">{initial.name}</span>}
+        {initial.id && dirty && <span className="unsaved-hint">● 尚未儲存</span>}
         <div className="edit-actions">
           {initial.id && <Link href={`/drinks/${initial.id}`} className="btn ghost">看瀏覽頁</Link>}
           {initial.id && <Link href={`/edit/drinks/new?series=${f.series_id}`} className="btn">＋ 同系列再加一個品項</Link>}
           <Link href={cancelHref} className="btn ghost">{initial.id ? "回系列" : "取消"}</Link>
-          <button className="btn primary" onClick={save} disabled={pending}>{pending ? "儲存中…" : "儲存品項"}</button>
+          <button className="btn primary" onClick={save} disabled={pending}>{pending ? "儲存中…" : initial.id ? "儲存品項" : "建立品項"}</button>
         </div>
       </div>
       {error && <p className="form-error" style={{ marginBottom: 12 }}>{error}</p>}
 
-      <div className="form-section">
+      <div className="form-section" id="basic">
         <div className="form-section-title">基本資訊</div>
         <div className="form-row">
           <div className="form-group" style={{ flexBasis: "100%" }}>
@@ -160,7 +168,7 @@ export function DrinkForm({
             <textarea className="form-textarea" value={f.pitch_en} onChange={set("pitch_en")} />
           </div>
         </div>
-        {!initial.id && <p className="form-hint">先儲存品項，接著就能上傳圖片、填劑量表和上市資訊。</p>}
+        {!initial.id && <p className="form-hint">按「建立品項」後，接著就能上傳圖片、填劑量表和上市紀錄。</p>}
       </div>
 
       {initial.id && (
