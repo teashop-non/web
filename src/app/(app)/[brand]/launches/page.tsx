@@ -6,7 +6,7 @@ import { canEdit, getCurrentProfile } from "@/lib/auth";
 import { getBrand, getMarkets } from "@/lib/queries/catalog";
 import { getLaunchSchedule, groupByMonth, monthlyCounts, summarizeLaunches } from "@/lib/queries/launches";
 import { signMediaUrls } from "@/lib/storage.server";
-import { LAUNCH_KIND, LAUNCH_STATUS, badgeClass, formatDay, formatMonth, formatNum, placeholderClass } from "@/lib/labels";
+import { LAUNCH_KIND, LAUNCH_STATUS, badgeClass, formatDay, formatMonth, formatNum, placeholderClass, todayTW, withEffectiveStatus } from "@/lib/labels";
 import { SalesButton } from "./sales-modal";
 import { SelectNav } from "@/components/select-nav";
 import { flattenMarkets, marketOptionLabel, marketTree } from "@/lib/markets";
@@ -38,20 +38,27 @@ export default async function LaunchesPage({
         return markets.filter((m) => ids.has(m.id)).map((m) => m.code);
       })()
     : undefined;
-  const [all, profile] = await Promise.all([
+  const [schedule, profile] = await Promise.all([
     getLaunchSchedule({ brandSlug: brand.slug, marketCodes, q: sp.q }),
     getCurrentProfile(),
   ]);
+  // 狀態依日期自動推 (上市日到了 → 已上市、結束日過了 → 已結束)
+  const all = withEffectiveStatus(schedule);
   const topMarkets = marketTree(markets.filter((m) => m.is_active));
   const editor = canEdit(profile);
 
-  const today = new Date().toISOString().slice(0, 10);
-  const when = sp.when === "upcoming" || sp.when === "live" ? sp.when : "all";
+  const today = todayTW();
+  const in30 = new Date(Date.parse(`${today}T00:00:00Z`) + 30 * 86400_000).toISOString().slice(0, 10);
+  const when = sp.when === "upcoming" || sp.when === "live" || sp.when === "ending" ? sp.when : "all";
+  // 即將下架 = 還在賣、結束日在 30 天內
+  const isEnding = (r: (typeof all)[number]) => r.status === "live" && Boolean(r.end_date) && r.end_date! <= in30;
   const byWhen = all.filter((r) => {
     if (when === "live") return r.status === "live";
-    if (when === "upcoming") return r.status === "planning" || !r.launch_date || r.launch_date >= today;
+    if (when === "upcoming") return r.status === "planning";
+    if (when === "ending") return isEnding(r);
     return true;
   });
+  const endingCount = all.filter(isEnding).length;
   const rows = sp.month ? byWhen.filter((r) => r.launch_month?.startsWith(sp.month!)) : byWhen;
 
   const summary = summarizeLaunches(all);
@@ -107,6 +114,7 @@ export default async function LaunchesPage({
         <Link href={qs({ when: "all" })} className={`filter-pill ${when === "all" ? "on" : ""}`}>全部時段</Link>
         <Link href={qs({ when: "upcoming" })} className={`filter-pill ${when === "upcoming" ? "on" : ""}`}>即將上市</Link>
         <Link href={qs({ when: "live" })} className={`filter-pill ${when === "live" ? "on" : ""}`}>已上市</Link>
+        <Link href={qs({ when: "ending" })} className={`filter-pill ${when === "ending" ? "on" : ""}`}>即將下架（30 天內）{endingCount ? ` ${endingCount}` : ""}</Link>
         {sp.month && <Link href={qs({ month: undefined })} className="filter-pill on">{formatMonth(sp.month)} ✕</Link>}
       </div>
 
@@ -160,7 +168,7 @@ export default async function LaunchesPage({
                     <span className="sched-tag brand">{r.brand_name}</span>
                     <span className="sched-tag">{r.market_name}</span>
                     {r.kind === "export" && <span className="sched-tag export">{LAUNCH_KIND.export}</span>}
-                    {r.end_date ? <span className="sched-tag">至 {r.end_date.replaceAll("-", "/")}</span> : r.status === "live" ? <span className="sched-tag">常態</span> : null}
+                    {r.end_date ? <span className={`sched-tag ${isEnding(r) ? "export" : ""}`}>至 {r.end_date.replaceAll("-", "/")}</span> : r.status === "live" ? <span className="sched-tag">常態</span> : null}
                   </div>
                   {(r.cups_30 !== null || r.cups_60 !== null) && (
                     <div className="sched-sales">

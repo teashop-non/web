@@ -4,7 +4,7 @@ import { actionErrorText } from "@/lib/form-error";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteLaunch, saveLaunch } from "@/lib/actions/launches";
-import { CURRENCIES, LAUNCH_KIND, LAUNCH_STATUS } from "@/lib/labels";
+import { CURRENCIES, LAUNCH_KIND, LAUNCH_STATUS, effectiveLaunchStatus, todayTW } from "@/lib/labels";
 import { ConfirmButton } from "@/components/confirm-button";
 import { useToast } from "@/components/toast";
 import type { Database } from "@/lib/database.types";
@@ -23,6 +23,8 @@ type Row = {
   price: string;
   currency: string;
   cost: string;
+  note: string;
+  stores_note: string;
   dirty?: boolean;
 };
 
@@ -63,6 +65,8 @@ export function LaunchesEditor({
       price: s(l.price),
       currency: l.currency ?? "TWD",
       cost: s(l.cost),
+      note: s(l.note),
+      stores_note: s(l.stores_note),
     })),
   );
 
@@ -80,11 +84,27 @@ export function LaunchesEditor({
     const cur = rows.find((r) => r.market_id === pick)?.currency ?? rows[rows.length - 1]?.currency ?? "TWD";
     setRows((rs) => [
       ...rs,
-      { key: `new-${Date.now()}`, market_id: pick, kind: "launch", launch_date: "", end_date: "", status: "planning", campaign: "", price: "", currency: cur, cost: "", dirty: true },
+      { key: `new-${Date.now()}`, market_id: pick, kind: "launch", launch_date: "", end_date: "", status: "planning", campaign: "", price: "", currency: cur, cost: "", note: "", stores_note: "", dirty: true },
     ]);
   }
 
-  function saveRow(r: Row) {
+  /** 賣不好提前下架: 結束日 = 今天、狀態 = 已結束，原因記在備註 */
+  function endEarly(r: Row) {
+    const reason = window.prompt("提前下架的原因（可留空，例如：反應不佳）", "");
+    if (reason === null) return;
+    const today = todayTW();
+    const line = `${today} 提前下架${reason.trim() ? `：${reason.trim()}` : ""}`;
+    saveRow({ ...r, end_date: today, status: "ended", note: r.note ? `${r.note}\n${line}` : line }, "✓ 已提前下架，系列狀態會自動跟著更新");
+  }
+
+  /** 反應好改常態: 清掉結束日；已結束的也會恢復成已上市 */
+  function makePermanent(r: Row) {
+    const today = todayTW();
+    const line = `${today} 改成常態`;
+    saveRow({ ...r, end_date: "", status: "live", note: r.note ? `${r.note}\n${line}` : line }, "✓ 已改成常態上市");
+  }
+
+  function saveRow(r: Row, msg = "✓ 上市紀錄已儲存") {
     setError(null);
     start(async () => {
       const res = await saveLaunch({
@@ -99,10 +119,12 @@ export function LaunchesEditor({
         price: r.price,
         currency: r.currency.trim().toUpperCase() || "TWD",
         cost: r.cost,
+        note: r.note,
+        stores_note: r.stores_note,
       });
       if (!res.ok) return setError(actionErrorText(res));
-      setRows((rs) => rs.map((x) => (x.key === r.key ? { ...x, id: res.data.id, dirty: false } : x)));
-      toast.show("✓ 上市紀錄已儲存");
+      setRows((rs) => rs.map((x) => (x.key === r.key ? { ...r, id: res.data.id, dirty: false } : x)));
+      toast.show(msg);
       router.refresh();
     });
   }
@@ -139,6 +161,7 @@ export function LaunchesEditor({
                 <th>幣別</th>
                 <th>定價</th>
                 <th>成本</th>
+                <th>備註</th>
                 <th />
               </tr>
             </thead>
@@ -170,6 +193,9 @@ export function LaunchesEditor({
                     <select className="form-select" value={r.status} onChange={(e) => patch(r.key, { status: e.target.value as Row["status"] })}>
                       {Object.entries(LAUNCH_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                     </select>
+                    {effectiveLaunchStatus(r) !== r.status && (
+                      <div className="form-hint" style={{ whiteSpace: "nowrap" }}>現在：{LAUNCH_STATUS[effectiveLaunchStatus(r)]}（依日期）</div>
+                    )}
                   </td>
                   <td><input className="form-input" value={r.campaign} onChange={(e) => patch(r.key, { campaign: e.target.value })} placeholder="例如：PHASE 聯名" /></td>
                   <td>
@@ -177,7 +203,17 @@ export function LaunchesEditor({
                   </td>
                   <td><input className="form-input" style={{ width: 80 }} inputMode="decimal" value={r.price} onChange={(e) => patch(r.key, { price: e.target.value })} /></td>
                   <td><input className="form-input" style={{ width: 80 }} inputMode="decimal" value={r.cost} onChange={(e) => patch(r.key, { cost: e.target.value })} /></td>
+                  <td><input className="form-input" style={{ minWidth: 140 }} value={r.note} onChange={(e) => patch(r.key, { note: e.target.value })} placeholder="例如：反應不佳" /></td>
                   <td style={{ whiteSpace: "nowrap" }}>
+                    {r.id && !r.dirty && effectiveLaunchStatus(r) === "live" && (
+                      <>
+                        <button className="btn sm" disabled={pending} onClick={() => endEarly(r)} title="結束日改成今天">提前下架</button>{" "}
+                        {r.end_date && <><button className="btn sm" disabled={pending} onClick={() => makePermanent(r)} title="清掉結束日">改成常態</button>{" "}</>}
+                      </>
+                    )}
+                    {r.id && !r.dirty && effectiveLaunchStatus(r) === "ended" && (
+                      <><button className="btn sm" disabled={pending} onClick={() => makePermanent(r)} title="清掉結束日，恢復成已上市">恢復上市（常態）</button>{" "}</>
+                    )}
                     <button className={`btn sm ${r.dirty ? "primary" : ""}`} disabled={pending || !r.dirty} onClick={() => saveRow(r)}>
                       {r.id ? (r.dirty ? "儲存" : "已存") : "建立"}
                     </button>{" "}
@@ -188,6 +224,11 @@ export function LaunchesEditor({
             </tbody>
           </table>
         </div>
+      )}
+      {rows.length > 0 && (
+        <p className="form-hint" style={{ marginTop: 8 }}>
+          狀態會依日期自動更新：上市日到了算「已上市」、結束日過了算「已結束」；結束日空白 = 常態。賣不好按「提前下架」，反應好按「改成常態」。系列和品項的狀態會跟著連動。
+        </p>
       )}
       <datalist id="currency-list">{CURRENCIES.map((c) => <option key={c} value={c} />)}</datalist>
       {rows.some((r) => r.market_id && seriesSet.size > 0 && !coveredBySeries(r.market_id)) && (

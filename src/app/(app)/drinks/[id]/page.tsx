@@ -14,6 +14,7 @@ import {
   LAUNCH_STATUS,
   ORIGIN_TYPE,
   displayStatus,
+  effectiveLaunchStatus,
   SERVE_TEMP,
   badgeClass,
   formatNum,
@@ -204,8 +205,12 @@ export default async function DrinkPage({ params }: { params: Promise<{ id: stri
                     <tr key={l.id}>
                       <td>{l.markets.name}</td>
                       <td>{LAUNCH_KIND[l.kind]}</td>
-                      <td>{l.launch_date ?? "未定"}{l.end_date ? ` → ${l.end_date}` : ""}</td>
-                      <td><span className={`status-badge ${badgeClass(l.status)}`}>{LAUNCH_STATUS[l.status]}</span></td>
+                      <td>
+                        {l.launch_date ?? "未定"}
+                        {l.end_date ? ` → ${l.end_date}` : effectiveLaunchStatus(l) === "live" ? " → 常態" : ""}
+                        {l.note && <div className="muted" style={{ fontSize: "0.8462rem" }}>{l.note}</div>}
+                      </td>
+                      <td><span className={`status-badge ${badgeClass(effectiveLaunchStatus(l))}`}>{LAUNCH_STATUS[effectiveLaunchStatus(l)]}</span></td>
                       <td>{fmt(s30)}</td>
                       <td>{fmt(s60)}</td>
                       <td>{l.price !== null ? `${l.currency ?? ""} ${formatNum(l.price)}` : "—"}</td>

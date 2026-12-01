@@ -67,7 +67,7 @@ export default async function CatalogPage({
   const kpi = {
     series: allSeries.length,
     drinks: allSeries.reduce((a, s) => a + s.drinks.length, 0),
-    dev: allSeries.filter((s) => !s.isLive && s.status === "developing").length,
+    dev: allSeries.filter((s) => s.statusKey === "developing").length,
     live: allSeries.filter((s) => s.isLive).length,
     margin: margins.length ? `${(margins.reduce((a, b) => a + b, 0) / margins.length).toFixed(1)}%` : "—",
   };
@@ -78,7 +78,7 @@ export default async function CatalogPage({
   const filterMarket = sp.market ? markets.find((m) => m.code === sp.market) : undefined;
   const filterUp = filterMarket ? withAncestors(markets, [filterMarket.id]) : new Set<string>();
   const rows = (section?.series ?? []).filter((s) => {
-    if (statusFilter === "dev" && (s.isLive || s.status !== "developing")) return false;
+    if (statusFilter === "dev" && s.statusKey !== "developing") return false;
     if (statusFilter === "live" && !s.isLive) return false;
     if (filterMarket) {
       // 系列勾的區域在篩選區域底下，或系列勾的是篩選區域的上層 (例如勾「整個亞太」、篩新加坡)

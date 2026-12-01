@@ -153,6 +153,7 @@ export function SeriesForm({
             <select className="form-select" value={f.status} onChange={set("status")}>
               {Object.entries(PRODUCT_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
+            <span className="form-hint">上市後會依上市紀錄自動顯示「已上市」，全部結束自動顯示「已下架」；手動選「已下架」優先。</span>
           </div>
           <div className="form-group narrow">
             <label className="form-label">OKR 年度</label>
