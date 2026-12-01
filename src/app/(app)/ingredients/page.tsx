@@ -12,7 +12,6 @@ export default async function IngredientsPage({
   searchParams: Promise<{ brand?: string; id?: string; new?: string; edit?: string; prep?: string; q?: string }>;
 }) {
   const sp = await searchParams;
-  const brandSlug = sp.brand === "xiaopu" ? "xiaopu" : "sanqian";
   const [{ categories, ingredients: all, units }, brands, profile, detail] = await Promise.all([
     getIngredientLibrary(),
     getBrands(),
@@ -20,7 +19,8 @@ export default async function IngredientsPage({
     sp.id ? getIngredientDetail(sp.id) : null,
   ]);
   const editor = canEdit(profile);
-  const brand = brands.find((b) => b.slug === brandSlug);
+  const brand = brands.find((b) => b.slug === sp.brand) ?? brands[0];
+  const brandSlug = brand?.slug ?? "sanqian";
   const ingredients = all.filter((i) => !i.brand_id || i.brand_id === brand?.id);
   const brandName = (id: string | null) => (id ? brands.find((b) => b.id === id)?.name ?? "" : "兩品牌共用");
   const brandOptions = brands.map((b) => ({ id: b.id, name: b.name }));
@@ -41,6 +41,9 @@ export default async function IngredientsPage({
           <div className="page-sub">{brand?.name} + 兩品牌共用 · {ingredients.length} 個原料 · 編輯劑量表時點 chip 就能帶入 · 虛線框 = 研發候選 / 待確認</div>
         </div>
         <div className="filter-row">
+          {brands.map((b) => (
+            <Link key={b.id} href={`/ingredients?brand=${b.slug}`} className={`filter-pill ${b.slug === brandSlug ? "on" : ""}`}>{b.name}</Link>
+          ))}
           <form action="/ingredients" style={{ display: "flex", gap: 6 }}>
             <input type="hidden" name="brand" value={brandSlug} />
             <input className="form-input" style={{ width: 180, padding: "5px 10px" }} name="q" defaultValue={sp.q} placeholder="搜尋原料或編號…" />

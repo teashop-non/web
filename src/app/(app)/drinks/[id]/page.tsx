@@ -12,7 +12,7 @@ import {
   LAUNCH_KIND,
   LAUNCH_STATUS,
   ORIGIN_TYPE,
-  PRODUCT_STATUS,
+  displayStatus,
   SERVE_TEMP,
   badgeClass,
   formatNum,
@@ -33,16 +33,20 @@ export default async function DrinkPage({ params }: { params: Promise<{ id: stri
     getSweetnessLevels(brand.id),
     getMarkets(brand.id),
   ]);
-  const seriesMarketIds = new Set(series.series_markets.map((m) => m.market_id));
-  const seriesMarkets = flattenMarkets(markets).filter((m) => seriesMarketIds.has(m.id));
+  // 上市區域 = 系列勾的 + 這個品項上市紀錄的 (和產品列表的算法一樣)
+  const marketIds = new Set([
+    ...series.series_markets.map((m) => m.market_id),
+    ...drink.launches.filter((l) => l.status !== "cancelled").map((l) => l.market_id),
+  ]);
+  const seriesMarkets = flattenMarkets(markets).filter((m) => marketIds.has(m.id));
   const editor = canEdit(profile);
-  const isLive = drink.launches.some((l) => l.status === "live");
+  const st = displayStatus(drink.status, drink.launches);
 
   return (
     <Shell brandSlug={brand.slug} tab="products">
       <div className="crumbs">
         <Link href={`/${brand.slug}`}>{brand.name}</Link> /{" "}
-        <Link href={`/${brand.slug}?section=${series.sections.slug}`}>{series.sections.name}</Link> / {series.name}
+        <Link href={`/${brand.slug}?section=${series.sections.slug}`}>{series.sections.name}</Link> / {series.name} / {drink.name}
       </div>
 
       <div className="detail-hero">
@@ -62,9 +66,7 @@ export default async function DrinkPage({ params }: { params: Promise<{ id: stri
         <div style={{ flex: 1, minWidth: 240 }}>
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <h1 style={{ fontSize: "1.8462rem", lineHeight: 1.3 }}>{drink.name}</h1>
-            <span className={`status-badge ${badgeClass(isLive ? "live" : drink.status)}`}>
-              {isLive ? "已上市" : PRODUCT_STATUS[drink.status]}
-            </span>
+            <span className={`status-badge ${badgeClass(st.key)}`}>{st.label}</span>
             {editor && <Link href={`/edit/drinks/${drink.id}`} className="btn sm" style={{ marginLeft: "auto" }}>編輯</Link>}
           </div>
           {drink.name_en && <div className="muted" style={{ fontSize: "1.0769rem" }}>{drink.name_en}</div>}
@@ -181,7 +183,7 @@ export default async function DrinkPage({ params }: { params: Promise<{ id: stri
       <SeriesSalesStore series={series} />
 
       <div className="form-section">
-        <div className="form-section-title">上市區域、日期與銷量</div>
+        <div className="form-section-title">上市紀錄與銷量</div>
         {drink.launches.length === 0 ? (
           <div className="form-hint">還沒有上市紀錄。</div>
         ) : (
