@@ -7,6 +7,7 @@ import { deleteLaunch, saveLaunch } from "@/lib/actions/launches";
 import { CURRENCIES, LAUNCH_KIND, LAUNCH_STATUS, effectiveLaunchStatus, todayTW } from "@/lib/labels";
 import { ConfirmButton } from "@/components/confirm-button";
 import { useToast } from "@/components/toast";
+import { useSaveAll } from "@/components/save-all";
 import type { Database } from "@/lib/database.types";
 import { flattenMarkets, marketOptionLabel, withAncestors, type Market } from "@/lib/markets";
 
@@ -104,30 +105,49 @@ export function LaunchesEditor({
     saveRow({ ...r, end_date: "", status: "live", note: r.note ? `${r.note}\n${line}` : line }, "✓ 已改成常態上市");
   }
 
-  function saveRow(r: Row, msg = "✓ 上市紀錄已儲存") {
-    setError(null);
-    start(async () => {
-      const res = await saveLaunch({
-        id: r.id,
-        drink_id: drinkId,
-        market_id: r.market_id,
-        kind: r.kind,
-        launch_date: r.launch_date,
-        end_date: r.end_date,
-        status: r.status,
-        campaign: r.campaign,
-        price: r.price,
-        currency: r.currency.trim().toUpperCase() || "TWD",
-        cost: r.cost,
-        note: r.note,
-        stores_note: r.stores_note,
-      });
-      if (!res.ok) return setError(actionErrorText(res));
-      setRows((rs) => rs.map((x) => (x.key === r.key ? { ...r, id: res.data.id, dirty: false } : x)));
+  async function persistRow(r: Row, msg = "✓ 上市紀錄已儲存", quiet = false): Promise<boolean> {
+    const res = await saveLaunch({
+      id: r.id,
+      drink_id: drinkId,
+      market_id: r.market_id,
+      kind: r.kind,
+      launch_date: r.launch_date,
+      end_date: r.end_date,
+      status: r.status,
+      campaign: r.campaign,
+      price: r.price,
+      currency: r.currency.trim().toUpperCase() || "TWD",
+      cost: r.cost,
+      note: r.note,
+      stores_note: r.stores_note,
+    });
+    if (!res.ok) {
+      setError(actionErrorText(res));
+      return false;
+    }
+    setRows((rs) => rs.map((x) => (x.key === r.key ? { ...r, id: res.data.id, dirty: false } : x)));
+    if (!quiet) {
       toast.show(msg);
       router.refresh();
+    }
+    return true;
+  }
+
+  function saveRow(r: Row, msg?: string) {
+    setError(null);
+    start(async () => {
+      await persistRow(r, msg);
     });
   }
+
+  // 「儲存全部變更」: 改過的每一行都存
+  const dirtyRows = rows.filter((r) => r.dirty);
+  useSaveAll("launches", dirtyRows.length > 1 ? `上市紀錄 ${dirtyRows.length} 行` : "上市紀錄", dirtyRows.length > 0, async () => {
+    setError(null);
+    let okAll = true;
+    for (const r of dirtyRows) okAll = (await persistRow(r, undefined, true)) && okAll;
+    return okAll;
+  });
 
   function removeRow(r: Row) {
     if (!r.id) return setRows((rs) => rs.filter((x) => x.key !== r.key));

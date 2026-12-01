@@ -10,6 +10,7 @@ import { DrinkImageUpload } from "../image-upload";
 import { RecipeEditor } from "../recipe-editor";
 import { LaunchesEditor } from "../launches-editor";
 import { AssetsEditor } from "../assets-editor";
+import { SaveAllProvider } from "@/components/save-all";
 import { drinkGaps } from "@/lib/readiness";
 import { displayStatus } from "@/lib/labels";
 
@@ -76,6 +77,7 @@ export default async function EditDrinkPage({
         <a href="#launches">上市紀錄{launches.length ? ` (${launches.length})` : ""}</a>
         <a href="#assets">素材{assets.length ? ` (${assets.length})` : ""}</a>
       </nav>
+      <SaveAllProvider>
       <DrinkForm initial={base} seriesLines={options} brandSlug={brand.slug} cancelHref={`/edit/series/${series.id}`} />
       <DrinkImageUpload drinkId={drink.id} url={drink.image_path ? urls[drink.image_path] ?? null : null} />
       <RecipeEditor
@@ -97,6 +99,7 @@ export default async function EditDrinkPage({
         seriesMarketIds={series.series_markets.map((m) => m.market_id)}
       />
       <AssetsEditor drinkId={drink.id} assets={assets} urls={urls} />
+      </SaveAllProvider>
     </Shell>
   );
 }

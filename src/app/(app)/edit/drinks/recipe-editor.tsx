@@ -1,7 +1,7 @@
 "use client";
 
 import { actionErrorText } from "@/lib/form-error";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteRegionalRecipe, restoreRecipeVersion, saveRecipe } from "@/lib/actions/products";
 import { saveIngredient } from "@/lib/actions/ingredients";
@@ -11,6 +11,7 @@ import type { Database } from "@/lib/database.types";
 import { ConfirmButton } from "@/components/confirm-button";
 import { flattenMarkets, marketOptionLabel, type Market } from "@/lib/markets";
 import { useUnsavedWarning } from "@/components/use-unsaved-warning";
+import { useSaveAll } from "@/components/save-all";
 
 type Enums = Database["public"]["Enums"];
 type RecipeRow = Database["public"]["Tables"]["recipes"]["Row"];
@@ -130,10 +131,23 @@ export function RecipeEditor({
 
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   // 區域還沒有調整版 → 從標準版複製一份當起點
-  const draft = drafts[key] ?? draftFrom(currentFor(cup, temp) ?? (mkt ? standard : undefined));
+  // 沒改過的就從資料算 (記住結果，原料行的 key 才不會每次重算、輸入框不會跳掉)
+  const pristine = useMemo(
+    () => draftFrom(currentFor(cup, temp) ?? (mkt ? standard : undefined)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [key, recipes],
+  );
+  const draft = drafts[key] ?? pristine;
   // 有改過、還沒存的劑量表 (杯型|冰熱|區域)
   const [dirtyKeys, setDirtyKeys] = useState<string[]>([]);
-  useUnsavedWarning(dirtyKeys.length > 0);
+  // persistAll 定義在下面，透過 ref 呼叫最新版本
+  const inSaveAll = useSaveAll(
+    "recipe",
+    dirtyKeys.length > 1 ? `劑量表 ${dirtyKeys.length} 張` : "劑量表",
+    dirtyKeys.length > 0,
+    () => persistAllRef.current(),
+  );
+  useUnsavedWarning(dirtyKeys.length > 0 && !inSaveAll);
   const markClean = (k: string) => setDirtyKeys((ks) => ks.filter((x) => x !== k));
   const update = (d: Draft) => {
     setDrafts((all) => ({ ...all, [key]: d }));
@@ -208,41 +222,70 @@ export function RecipeEditor({
     });
   }
 
-  function save() {
-    setError(null);
-    if (draft.rows.some((r) => !r.ingredient_id)) {
-      setInvalid(true);
-      return setError("有原料還沒選，請選好或刪掉那一行");
+  /** 存一張劑量表 (k = 杯型|冰熱|區域)；quiet = 由「儲存全部」呼叫 */
+  async function persist(k: string, d: Draft, asNewVersion: boolean, quiet = false): Promise<boolean> {
+    const [c, t, m] = k.split("|");
+    if (d.rows.some((r) => !r.ingredient_id)) {
+      if (k === key) setInvalid(true);
+      setError(`${CUP_SIZE[c as Enums["cup_size"]]} ${SERVE_TEMP[t as Enums["serve_temp"]]}${m ? ` ${marketName(m)}` : ""}：有原料還沒選，請選好或刪掉那一行`);
+      return false;
     }
     setInvalid(false);
-    start(async () => {
-      const r = await saveRecipe({
-        drink_id: drinkId,
-        cup_size: cup,
-        temp,
-        market_id: mkt || null,
-        new_version: newVersion && Boolean(thisRecipe),
-        header: {
-          ...draft.header,
-          sweetness: levels
-            .filter((l) => (draft.header.sweetness[l.id] ?? "").trim() !== "")
-            .map((l) => ({ level_id: l.id, amount: draft.header.sweetness[l.id] })),
-        },
-        items: draft.rows.map((row) => ({
-          ingredient_id: row.ingredient_id,
-          amount: row.amount,
-          unit: row.unit,
-          step: row.step,
-          is_main: row.is_main,
-          note: row.note,
-        })),
-      });
-      if (!r.ok) return setError(actionErrorText(r));
-      setNewVersion(false);
-      markClean(key);
+    const r = await saveRecipe({
+      drink_id: drinkId,
+      cup_size: c as Enums["cup_size"],
+      temp: t as Enums["serve_temp"],
+      market_id: m || null,
+      new_version: asNewVersion,
+      header: {
+        ...d.header,
+        sweetness: levels
+          .filter((l) => (d.header.sweetness[l.id] ?? "").trim() !== "")
+          .map((l) => ({ level_id: l.id, amount: d.header.sweetness[l.id] })),
+      },
+      items: d.rows.map((row) => ({
+        ingredient_id: row.ingredient_id,
+        amount: row.amount,
+        unit: row.unit,
+        step: row.step,
+        is_main: row.is_main,
+        note: row.note,
+      })),
+    });
+    if (!r.ok) {
+      setError(actionErrorText(r));
+      return false;
+    }
+    markClean(k);
+    if (!quiet) {
       toast.show("✓ 劑量表已儲存");
       router.refresh();
+    }
+    return true;
+  }
+
+  function save() {
+    setError(null);
+    start(async () => {
+      if (await persist(key, draft, newVersion && Boolean(thisRecipe))) setNewVersion(false);
     });
+  }
+
+  const persistAllRef = useRef<() => Promise<boolean>>(async () => true);
+  persistAllRef.current = persistAll;
+
+  /** 「儲存全部」: 所有改過的杯型 / 冰熱 / 區域都存 (勾了另存新版本的只套用在目前這張) */
+  async function persistAll(): Promise<boolean> {
+    setError(null);
+    let okAll = true;
+    for (const k of dirtyKeys) {
+      const d = drafts[k];
+      if (!d) continue;
+      const ok = await persist(k, d, k === key && newVersion && Boolean(thisRecipe), true);
+      okAll &&= ok;
+    }
+    if (okAll) setNewVersion(false);
+    return okAll;
   }
 
   function removeRegional() {
