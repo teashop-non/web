@@ -7,6 +7,7 @@ import {
   deleteSchema,
   drinkSchema,
   recipeSchema,
+  regionalRecipeSchema,
   seriesSchema,
   type DrinkInput,
   type RecipeInput,
@@ -18,7 +19,7 @@ import {
 export async function saveSeries(raw: SeriesInput): Promise<ActionResult<{ id: string }>> {
   const g = await guardEditor(seriesSchema, raw);
   if (isFailure(g)) return g;
-  const { id, ...values } = g.input;
+  const { id, market_ids, ...values } = g.input;
 
   const supabase = await createClient();
   const query = id
@@ -26,6 +27,17 @@ export async function saveSeries(raw: SeriesInput): Promise<ActionResult<{ id: s
     : supabase.from("series").insert(values);
   const { data, error } = await query.select("id").single();
   if (error) return dbError(error);
+
+  if (market_ids) {
+    const { error: e2 } = await supabase.rpc("set_series_markets", {
+      p_series_id: data.id,
+      p_market_ids: [...new Set(market_ids)],
+    });
+    if (e2) {
+      revalidateData();
+      return dbError(e2);
+    }
+  }
 
   revalidateData();
   return ok({ id: data.id });
@@ -82,7 +94,7 @@ export async function deleteDrink(raw: { id: string }): Promise<ActionResult> {
 export async function saveRecipe(raw: RecipeInput): Promise<ActionResult<{ recipeId: string }>> {
   const g = await guardEditor(recipeSchema, raw);
   if (isFailure(g)) return g;
-  const { drink_id, cup_size, temp, header, items, new_version } = g.input;
+  const { drink_id, cup_size, temp, market_id, header, items, new_version } = g.input;
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("save_recipe", {
@@ -92,12 +104,37 @@ export async function saveRecipe(raw: RecipeInput): Promise<ActionResult<{ recip
     p_header: header,
     p_items: items,
     p_new_version: new_version,
+    p_market_id: market_id ?? undefined,
   });
   if (error) return dbError(error);
   if (!data) return fail("儲存失敗");
 
   revalidateData();
   return ok({ recipeId: data });
+}
+
+/** 刪掉某個區域的劑量調整 (該區域所有版本)；之後這個區域就用標準版 */
+export async function deleteRegionalRecipe(raw: {
+  drink_id: string;
+  cup_size: string;
+  temp: string;
+  market_id: string;
+}): Promise<ActionResult> {
+  const g = await guardEditor(regionalRecipeSchema, raw);
+  if (isFailure(g)) return g;
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("recipes")
+    .delete()
+    .eq("drink_id", g.input.drink_id)
+    .eq("cup_size", g.input.cup_size)
+    .eq("temp", g.input.temp)
+    .eq("market_id", g.input.market_id);
+  if (error) return dbError(error);
+
+  revalidateData();
+  return ok(undefined);
 }
 
 /** 把某個舊版本設回現行版 */
@@ -108,18 +145,20 @@ export async function restoreRecipeVersion(raw: { id: string }): Promise<ActionR
   const supabase = await createClient();
   const { data: target, error: e1 } = await supabase
     .from("recipes")
-    .select("id, drink_id, cup_size, temp")
+    .select("id, drink_id, cup_size, temp, market_id")
     .eq("id", g.input.id)
     .single();
   if (e1) return dbError(e1);
 
-  const { error: e2 } = await supabase
+  let clear = supabase
     .from("recipes")
     .update({ is_current: false })
     .eq("drink_id", target.drink_id)
     .eq("cup_size", target.cup_size)
     .eq("temp", target.temp)
     .eq("is_current", true);
+  clear = target.market_id ? clear.eq("market_id", target.market_id) : clear.is("market_id", null);
+  const { error: e2 } = await clear;
   if (e2) return dbError(e2);
 
   const { error: e3 } = await supabase.from("recipes").update({ is_current: true }).eq("id", target.id);

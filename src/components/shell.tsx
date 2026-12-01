@@ -66,6 +66,9 @@ export async function Shell({
                 <b>{name}</b>
                 {roleLabel}
               </div>
+              <Link href={`/markets?brand=${brand.slug}`} className="nav-menu-link">
+                區域管理
+              </Link>
               <form action={signOut}>
                 <button type="submit">登出</button>
               </form>

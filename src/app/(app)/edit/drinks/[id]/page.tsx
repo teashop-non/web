@@ -43,11 +43,12 @@ export default async function EditDrinkPage({ params }: { params: Promise<{ id: 
         brandId={brand.id}
         cupSizes={brand.cup_sizes}
         levels={levels}
-        recipes={recipes.map(({ tea: _t, sugar: _s, recipe_items, ...r }) => ({
+        recipes={recipes.map(({ tea: _t, sugar: _s, region: _g, recipe_items, ...r }) => ({
           ...r,
           recipe_items: recipe_items.map(({ ingredients: _i, units: _u, ...it }) => it),
         }))}
         library={brandLibrary}
+        markets={markets}
       />
       <LaunchesEditor
         drinkId={drink.id}

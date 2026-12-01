@@ -7,6 +7,7 @@ import { LAUNCH_KIND, LAUNCH_STATUS } from "@/lib/labels";
 import { ConfirmButton } from "@/components/confirm-button";
 import { useToast } from "@/components/toast";
 import type { Database } from "@/lib/database.types";
+import { flattenMarkets, marketOptionLabel, type Market } from "@/lib/markets";
 
 type Launch = Database["public"]["Tables"]["launches"]["Row"];
 type Row = {
@@ -33,8 +34,9 @@ export function LaunchesEditor({
 }: {
   drinkId: string;
   launches: Launch[];
-  markets: { id: string; name: string }[];
+  markets: Market[];
 }) {
+  const options = flattenMarkets(markets);
   const router = useRouter();
   const toast = useToast();
   const [pending, start] = useTransition();
@@ -98,7 +100,7 @@ export function LaunchesEditor({
           onClick={() =>
             setRows((rs) => [
               ...rs,
-              { key: `new-${Date.now()}`, market_id: markets[0]?.id ?? "", kind: "launch", launch_date: "", end_date: "", status: "planning", campaign: "", price: "", cost: "", dirty: true },
+              { key: `new-${Date.now()}`, market_id: options.find((m) => m.is_active !== false)?.id ?? "", kind: "launch", launch_date: "", end_date: "", status: "planning", campaign: "", price: "", cost: "", dirty: true },
             ])
           }
         >
@@ -112,7 +114,7 @@ export function LaunchesEditor({
           <table className="data">
             <thead>
               <tr>
-                <th>市場 / 通路</th>
+                <th>上市區域 / 通路</th>
                 <th>類型</th>
                 <th>上市日</th>
                 <th>結束日（空白 = 常態）</th>
@@ -128,7 +130,9 @@ export function LaunchesEditor({
                 <tr key={r.key}>
                   <td>
                     <select className="form-select" value={r.market_id} onChange={(e) => patch(r.key, { market_id: e.target.value })}>
-                      {markets.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                      {options
+                        .filter((m) => m.is_active !== false || m.id === r.market_id)
+                        .map((m) => <option key={m.id} value={m.id}>{marketOptionLabel(m)}</option>)}
                     </select>
                   </td>
                   <td>

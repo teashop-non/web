@@ -148,6 +148,12 @@ isOneToOne: false
       referencedRelation: "brands"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "ingredients_brand_id_fkey"
+      columns: ["brand_id"]
+isOneToOne: false
+      referencedRelation: "launch_schedule"
+      referencedColumns: ["brand_id"]
+    },{
       foreignKeyName: "ingredients_category_id_fkey"
       columns: ["category_id"]
 isOneToOne: false
@@ -213,14 +219,14 @@ isOneToOne: false
                   ]
                 },"markets": {
                   Row: {
-                    "brand_id": string,"code": string,"created_at": string,"id": string,"name": string,"name_en": string | null,"sort_order": number,"updated_at": string
+                    "brand_id": string,"code": string,"created_at": string,"id": string,"is_active": boolean,"level": string,"name": string,"name_en": string | null,"note": string | null,"parent_id": string | null,"sort_order": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "brand_id": string,"code": string,"created_at"?: string,"id"?: string,"name": string,"name_en"?: string | null,"sort_order"?: number,"updated_at"?: string
+                    "brand_id": string,"code": string,"created_at"?: string,"id"?: string,"is_active"?: boolean,"level"?: string,"name": string,"name_en"?: string | null,"note"?: string | null,"parent_id"?: string | null,"sort_order"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "brand_id"?: string,"code"?: string,"created_at"?: string,"id"?: string,"name"?: string,"name_en"?: string | null,"sort_order"?: number,"updated_at"?: string
+                    "brand_id"?: string,"code"?: string,"created_at"?: string,"id"?: string,"is_active"?: boolean,"level"?: string,"name"?: string,"name_en"?: string | null,"note"?: string | null,"parent_id"?: string | null,"sort_order"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -235,21 +241,19 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "launch_schedule"
       referencedColumns: ["brand_id"]
+    },{
+      foreignKeyName: "markets_parent_id_fkey"
+      columns: ["parent_id"]
+isOneToOne: false
+      referencedRelation: "launch_schedule"
+      referencedColumns: ["market_id"]
+    },{
+      foreignKeyName: "markets_parent_id_fkey"
+      columns: ["parent_id"]
+isOneToOne: false
+      referencedRelation: "markets"
+      referencedColumns: ["id"]
     }
-                  ]
-                },"profiles": {
-                  Row: {
-                    "created_at": string,"display_name": string | null,"email": string,"id": string,"role": Database["public"]['Enums']["app_role"],"updated_at": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"display_name"?: string | null,"email": string,"id": string,"role"?: Database["public"]['Enums']["app_role"],"updated_at"?: string
-                  }
-                  Update: {
-                    "created_at"?: string,"display_name"?: string | null,"email"?: string,"id"?: string,"role"?: Database["public"]['Enums']["app_role"],"updated_at"?: string
-                  }
-                  Relationships: [
-                    
                   ]
                 },"prep_recipe_items": {
                   Row: {
@@ -264,6 +268,12 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
+      foreignKeyName: "prep_recipe_items_ingredient_id_fkey"
+      columns: ["ingredient_id"]
+isOneToOne: false
+      referencedRelation: "drink_main_ingredients"
+      referencedColumns: ["ingredient_id"]
+    },{
       foreignKeyName: "prep_recipe_items_ingredient_id_fkey"
       columns: ["ingredient_id"]
 isOneToOne: false
@@ -296,10 +306,28 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
+      foreignKeyName: "prep_recipes_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "prep_recipes_ingredient_id_fkey"
+      columns: ["ingredient_id"]
+isOneToOne: false
+      referencedRelation: "drink_main_ingredients"
+      referencedColumns: ["ingredient_id"]
+    },{
       foreignKeyName: "prep_recipes_ingredient_id_fkey"
       columns: ["ingredient_id"]
 isOneToOne: false
       referencedRelation: "ingredients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "prep_recipes_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "prep_recipes_yield_unit_fkey"
@@ -308,6 +336,20 @@ isOneToOne: false
       referencedRelation: "units"
       referencedColumns: ["code"]
     }
+                  ]
+                },"profiles": {
+                  Row: {
+                    "created_at": string,"display_name": string | null,"email": string,"id": string,"role": Database["public"]['Enums']["app_role"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"display_name"?: string | null,"email": string,"id": string,"role"?: Database["public"]['Enums']["app_role"],"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"display_name"?: string | null,"email"?: string,"id"?: string,"role"?: Database["public"]['Enums']["app_role"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"recipe_items": {
                   Row: {
@@ -347,62 +389,6 @@ isOneToOne: false
       referencedColumns: ["code"]
     }
                   ]
-                },"recipes": {
-                  Row: {
-                    "brew_notes": string | null,"created_at": string,"created_by": string | null,"cup_size": Database["public"]['Enums']["cup_size"],"cup_volume_ml": number | null,"drink_id": string,"effective_date": string | null,"id": string,"is_current": boolean,"notes": string | null,"steep_seconds": number | null,"sugar_ingredient_id": string | null,"sugar_unit": string,"tea_grams": number | null,"tea_ingredient_id": string | null,"temp": Database["public"]['Enums']["serve_temp"],"updated_at": string,"updated_by": string | null,"version": number,"water_ml": number | null,"water_temp_c": number | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "brew_notes"?: string | null,"created_at"?: string,"created_by"?: string | null,"cup_size"?: Database["public"]['Enums']["cup_size"],"cup_volume_ml"?: number | null,"drink_id": string,"effective_date"?: string | null,"id"?: string,"is_current"?: boolean,"notes"?: string | null,"steep_seconds"?: number | null,"sugar_ingredient_id"?: string | null,"sugar_unit"?: string,"tea_grams"?: number | null,"tea_ingredient_id"?: string | null,"temp"?: Database["public"]['Enums']["serve_temp"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"water_ml"?: number | null,"water_temp_c"?: number | null
-                  }
-                  Update: {
-                    "brew_notes"?: string | null,"created_at"?: string,"created_by"?: string | null,"cup_size"?: Database["public"]['Enums']["cup_size"],"cup_volume_ml"?: number | null,"drink_id"?: string,"effective_date"?: string | null,"id"?: string,"is_current"?: boolean,"notes"?: string | null,"steep_seconds"?: number | null,"sugar_ingredient_id"?: string | null,"sugar_unit"?: string,"tea_grams"?: number | null,"tea_ingredient_id"?: string | null,"temp"?: Database["public"]['Enums']["serve_temp"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"water_ml"?: number | null,"water_temp_c"?: number | null
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "recipes_sugar_ingredient_id_fkey"
-      columns: ["sugar_ingredient_id"]
-isOneToOne: false
-      referencedRelation: "ingredients"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "recipes_created_by_fkey"
-      columns: ["created_by"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "recipes_drink_id_fkey"
-      columns: ["drink_id"]
-isOneToOne: false
-      referencedRelation: "drinks"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "recipes_drink_id_fkey"
-      columns: ["drink_id"]
-isOneToOne: false
-      referencedRelation: "launch_schedule"
-      referencedColumns: ["drink_id"]
-    },{
-      foreignKeyName: "recipes_tea_ingredient_id_fkey"
-      columns: ["tea_ingredient_id"]
-isOneToOne: false
-      referencedRelation: "drink_main_ingredients"
-      referencedColumns: ["ingredient_id"]
-    },{
-      foreignKeyName: "recipes_tea_ingredient_id_fkey"
-      columns: ["tea_ingredient_id"]
-isOneToOne: false
-      referencedRelation: "ingredients"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "recipes_updated_by_fkey"
-      columns: ["updated_by"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    }
-                  ]
                 },"recipe_sweetness": {
                   Row: {
                     "amount": number,"level_id": string,"recipe_id": string
@@ -426,6 +412,86 @@ isOneToOne: false
       columns: ["recipe_id"]
 isOneToOne: false
       referencedRelation: "recipes"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"recipes": {
+                  Row: {
+                    "brew_notes": string | null,"created_at": string,"created_by": string | null,"cup_size": Database["public"]['Enums']["cup_size"],"cup_volume_ml": number | null,"drink_id": string,"effective_date": string | null,"id": string,"is_current": boolean,"market_id": string | null,"notes": string | null,"steep_seconds": number | null,"sugar_ingredient_id": string | null,"sugar_unit": string,"tea_grams": number | null,"tea_ingredient_id": string | null,"temp": Database["public"]['Enums']["serve_temp"],"updated_at": string,"updated_by": string | null,"version": number,"water_ml": number | null,"water_temp_c": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "brew_notes"?: string | null,"created_at"?: string,"created_by"?: string | null,"cup_size"?: Database["public"]['Enums']["cup_size"],"cup_volume_ml"?: number | null,"drink_id": string,"effective_date"?: string | null,"id"?: string,"is_current"?: boolean,"market_id"?: string | null,"notes"?: string | null,"steep_seconds"?: number | null,"sugar_ingredient_id"?: string | null,"sugar_unit"?: string,"tea_grams"?: number | null,"tea_ingredient_id"?: string | null,"temp"?: Database["public"]['Enums']["serve_temp"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"water_ml"?: number | null,"water_temp_c"?: number | null
+                  }
+                  Update: {
+                    "brew_notes"?: string | null,"created_at"?: string,"created_by"?: string | null,"cup_size"?: Database["public"]['Enums']["cup_size"],"cup_volume_ml"?: number | null,"drink_id"?: string,"effective_date"?: string | null,"id"?: string,"is_current"?: boolean,"market_id"?: string | null,"notes"?: string | null,"steep_seconds"?: number | null,"sugar_ingredient_id"?: string | null,"sugar_unit"?: string,"tea_grams"?: number | null,"tea_ingredient_id"?: string | null,"temp"?: Database["public"]['Enums']["serve_temp"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"water_ml"?: number | null,"water_temp_c"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "recipes_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "recipes_drink_id_fkey"
+      columns: ["drink_id"]
+isOneToOne: false
+      referencedRelation: "drinks"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "recipes_drink_id_fkey"
+      columns: ["drink_id"]
+isOneToOne: false
+      referencedRelation: "launch_schedule"
+      referencedColumns: ["drink_id"]
+    },{
+      foreignKeyName: "recipes_market_id_fkey"
+      columns: ["market_id"]
+isOneToOne: false
+      referencedRelation: "launch_schedule"
+      referencedColumns: ["market_id"]
+    },{
+      foreignKeyName: "recipes_market_id_fkey"
+      columns: ["market_id"]
+isOneToOne: false
+      referencedRelation: "markets"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "recipes_sugar_ingredient_id_fkey"
+      columns: ["sugar_ingredient_id"]
+isOneToOne: false
+      referencedRelation: "drink_main_ingredients"
+      referencedColumns: ["ingredient_id"]
+    },{
+      foreignKeyName: "recipes_sugar_ingredient_id_fkey"
+      columns: ["sugar_ingredient_id"]
+isOneToOne: false
+      referencedRelation: "ingredients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "recipes_sugar_unit_fkey"
+      columns: ["sugar_unit"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "recipes_tea_ingredient_id_fkey"
+      columns: ["tea_ingredient_id"]
+isOneToOne: false
+      referencedRelation: "drink_main_ingredients"
+      referencedColumns: ["ingredient_id"]
+    },{
+      foreignKeyName: "recipes_tea_ingredient_id_fkey"
+      columns: ["tea_ingredient_id"]
+isOneToOne: false
+      referencedRelation: "ingredients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "recipes_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -489,14 +555,14 @@ isOneToOne: false
                   ]
                 },"series": {
                   Row: {
-                    "common_notes": string | null,"cover_path": string | null,"created_at": string,"created_by": string | null,"id": string,"name": string,"coupons": Json,"delivery_listings": Json,"sales_channels": string[],"sales_pitch": string | null,"sales_qa": Json,"serving_mode": string | null,"serving_options": string | null,"store_events": string | null,"store_types": string[],"name_en": string | null,"okr_year": number | null,"origin_note": string | null,"origin_type": Database["public"]['Enums']["origin_type"] | null,"owner_id": string | null,"section_id": string,"sort_order": number,"status": Database["public"]['Enums']["product_status"],"theme_tag": string | null,"updated_at": string,"updated_by": string | null
+                    "common_notes": string | null,"coupons": NonNullable<Json>,"cover_path": string | null,"created_at": string,"created_by": string | null,"delivery_listings": NonNullable<Json>,"id": string,"name": string,"name_en": string | null,"okr_year": number | null,"origin_note": string | null,"origin_type": Database["public"]['Enums']["origin_type"] | null,"owner_id": string | null,"sales_channels": (string)[],"sales_pitch": string | null,"sales_qa": NonNullable<Json>,"section_id": string,"serving_mode": string | null,"serving_options": string | null,"sort_order": number,"status": Database["public"]['Enums']["product_status"],"store_events": string | null,"store_types": (string)[],"theme_tag": string | null,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "common_notes"?: string | null,"cover_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"name": string,"coupons"?: Json,"delivery_listings"?: Json,"sales_channels"?: string[],"sales_pitch"?: string | null,"sales_qa"?: Json,"serving_mode"?: string | null,"serving_options"?: string | null,"store_events"?: string | null,"store_types"?: string[],"name_en"?: string | null,"okr_year"?: number | null,"origin_note"?: string | null,"origin_type"?: Database["public"]['Enums']["origin_type"] | null,"owner_id"?: string | null,"section_id": string,"sort_order"?: number,"status"?: Database["public"]['Enums']["product_status"],"theme_tag"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "common_notes"?: string | null,"coupons"?: NonNullable<Json>,"cover_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"delivery_listings"?: NonNullable<Json>,"id"?: string,"name": string,"name_en"?: string | null,"okr_year"?: number | null,"origin_note"?: string | null,"origin_type"?: Database["public"]['Enums']["origin_type"] | null,"owner_id"?: string | null,"sales_channels"?: (string)[],"sales_pitch"?: string | null,"sales_qa"?: NonNullable<Json>,"section_id": string,"serving_mode"?: string | null,"serving_options"?: string | null,"sort_order"?: number,"status"?: Database["public"]['Enums']["product_status"],"store_events"?: string | null,"store_types"?: (string)[],"theme_tag"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "common_notes"?: string | null,"cover_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"name"?: string,"coupons"?: Json,"delivery_listings"?: Json,"sales_channels"?: string[],"sales_pitch"?: string | null,"sales_qa"?: Json,"serving_mode"?: string | null,"serving_options"?: string | null,"store_events"?: string | null,"store_types"?: string[],"name_en"?: string | null,"okr_year"?: number | null,"origin_note"?: string | null,"origin_type"?: Database["public"]['Enums']["origin_type"] | null,"owner_id"?: string | null,"section_id"?: string,"sort_order"?: number,"status"?: Database["public"]['Enums']["product_status"],"theme_tag"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "common_notes"?: string | null,"coupons"?: NonNullable<Json>,"cover_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"delivery_listings"?: NonNullable<Json>,"id"?: string,"name"?: string,"name_en"?: string | null,"okr_year"?: number | null,"origin_note"?: string | null,"origin_type"?: Database["public"]['Enums']["origin_type"] | null,"owner_id"?: string | null,"sales_channels"?: (string)[],"sales_pitch"?: string | null,"sales_qa"?: NonNullable<Json>,"section_id"?: string,"serving_mode"?: string | null,"serving_options"?: string | null,"sort_order"?: number,"status"?: Database["public"]['Enums']["product_status"],"store_events"?: string | null,"store_types"?: (string)[],"theme_tag"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -531,19 +597,43 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"units": {
+                },"series_markets": {
                   Row: {
-                    "code": string,"label": string,"sort_order": number
+                    "created_at": string,"market_id": string,"series_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "code": string,"label": string,"sort_order"?: number
+                    "created_at"?: string,"market_id": string,"series_id": string
                   }
                   Update: {
-                    "code"?: string,"label"?: string,"sort_order"?: number
+                    "created_at"?: string,"market_id"?: string,"series_id"?: string
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "series_markets_market_id_fkey"
+      columns: ["market_id"]
+isOneToOne: false
+      referencedRelation: "launch_schedule"
+      referencedColumns: ["market_id"]
+    },{
+      foreignKeyName: "series_markets_market_id_fkey"
+      columns: ["market_id"]
+isOneToOne: false
+      referencedRelation: "markets"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "series_markets_series_id_fkey"
+      columns: ["series_id"]
+isOneToOne: false
+      referencedRelation: "launch_schedule"
+      referencedColumns: ["series_id"]
+    },{
+      foreignKeyName: "series_markets_series_id_fkey"
+      columns: ["series_id"]
+isOneToOne: false
+      referencedRelation: "series"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"sweetness_levels": {
                   Row: {
@@ -563,7 +653,27 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "brands"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sweetness_levels_brand_id_fkey"
+      columns: ["brand_id"]
+isOneToOne: false
+      referencedRelation: "launch_schedule"
+      referencedColumns: ["brand_id"]
     }
+                  ]
+                },"units": {
+                  Row: {
+                    "code": string,"label": string,"sort_order": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"label": string,"sort_order"?: number
+                  }
+                  Update: {
+                    "code"?: string,"label"?: string,"sort_order"?: number
+                  }
+                  Relationships: [
+                    
                   ]
                 }
           }
@@ -602,29 +712,20 @@ isOneToOne: false
             "current_role_name":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["app_role"]
                            },
-"dearmor":
-{ Args: { "": string }; Returns: string
-                           },
-"gen_random_uuid":
-{ Args: Record<PropertyKey, never>; Returns: string
-                           },
-"gen_salt":
-{ Args: { "": string }; Returns: string
-                           },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "is_editor":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
-"pgp_armor_headers":
-{ Args: { "": string }; Returns: Record<string, unknown>[]
-                           },
 "save_prep_recipe":
 { Args: { "p_header": Json,"p_ingredient_id": string,"p_items": Json,"p_new_version"?: boolean }; Returns: string
                            },
 "save_recipe":
-{ Args: { "p_cup_size": Database["public"]['Enums']["cup_size"],"p_drink_id": string,"p_header": Json,"p_items": Json,"p_new_version"?: boolean,"p_temp": Database["public"]['Enums']["serve_temp"] }; Returns: string
+{ Args: { "p_cup_size": Database["public"]['Enums']["cup_size"],"p_drink_id": string,"p_header": Json,"p_items": Json,"p_market_id"?: string,"p_new_version"?: boolean,"p_temp": Database["public"]['Enums']["serve_temp"] }; Returns: string
+                           },
+"set_series_markets":
+{ Args: { "p_market_ids": (string)[],"p_series_id": string }; Returns: undefined
                            }
           }
           Enums: {

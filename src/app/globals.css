@@ -482,3 +482,14 @@ table.data td .form-input, table.data td .form-select { padding: 4px 6px; font-s
 .skel-row:last-child { border-bottom: none; }
 @keyframes skel-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+
+/* 上市區域選擇 + 區域管理 */
+.mkt-picker .mkt-group + .mkt-group { margin-top: 2px; }
+.ing-chip.sub { font-size: 0.8462rem; padding: 3px 8px; }
+.mkt-tree { list-style: none; margin: 0; padding: 0; }
+.mkt-tree .mkt-tree { padding-left: 22px; border-left: 1px dashed var(--border2); margin-left: 8px; }
+.mkt-node { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.mkt-node .mkt-name { font-weight: 600; }
+.mkt-node .mkt-meta { font-size: 0.8462rem; color: var(--text3); }
+.mkt-node.inactive .mkt-name { color: var(--text3); text-decoration: line-through; }
+.mkt-node .mkt-actions { margin-left: auto; display: flex; gap: 6px; }

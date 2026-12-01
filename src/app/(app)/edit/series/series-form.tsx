@@ -10,6 +10,8 @@ import { useToast } from "@/components/toast";
 import type { Database } from "@/lib/database.types";
 import { SalesScriptSection, StoreKitSection } from "./sales-store-fields";
 import { initSalesStore, type SalesStoreValues } from "@/lib/store-kit";
+import { MarketPicker } from "@/components/market-picker";
+import type { Market } from "@/lib/markets";
 
 type Series = Database["public"]["Tables"]["series"]["Row"];
 type Section = { id: string; name: string };
@@ -18,13 +20,15 @@ export function SeriesForm({
   brandSlug,
   brandName,
   sections,
+  markets,
   initial,
   drinkCount,
 }: {
   brandSlug: string;
   brandName: string;
   sections: Section[];
-  initial: Partial<Series> & { section_id: string };
+  markets: Market[];
+  initial: Partial<Series> & { section_id: string; market_ids?: string[] };
   drinkCount: number;
 }) {
   const router = useRouter();
@@ -42,6 +46,7 @@ export function SeriesForm({
     common_notes: initial.common_notes ?? "",
     status: initial.status ?? "developing",
   });
+  const [marketIds, setMarketIds] = useState<string[]>(initial.market_ids ?? []);
   const [ss, setSs] = useState<SalesStoreValues>(() => initSalesStore(initial));
   const patchSs = (p: Partial<SalesStoreValues>) => setSs((cur) => ({ ...cur, ...p }));
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
@@ -65,6 +70,7 @@ export function SeriesForm({
         cover_path: initial.cover_path ?? null,
         ...ss,
         serving_mode: ss.serving_mode || null,
+        market_ids: marketIds,
       });
       if (!r.ok) return setError(r.fieldErrors ? `${r.error}：${Object.keys(r.fieldErrors).join("、")}` : r.error);
       if (!initial.id)
@@ -108,6 +114,7 @@ export function SeriesForm({
 
       <nav className="form-toc" aria-label="跳到">
         <a href="#basic">基本資訊</a>
+        <a href="#markets">上市區域</a>
         <a href="#origin">緣由與注意事項</a>
         <a href="#sales">銷售話術</a>
         <a href="#store">門市資訊</a>
@@ -152,6 +159,17 @@ export function SeriesForm({
             <span className="form-hint">不同市場同主題的系列填一樣的，就能並排比較</span>
           </div>
         </div>
+      </div>
+
+      <div className="form-section" id="markets">
+        <div className="form-section-title">
+          上市區域
+          <Link href={`/markets?brand=${brandSlug}`} className="btn ghost sm">管理區域 →</Link>
+        </div>
+        <MarketPicker markets={markets} value={marketIds} onChange={setMarketIds} />
+        <p className="form-hint" style={{ marginTop: 8 }}>
+          勾這個系列在哪些區域上市；選「整個亞太」= 亞太全部。品項的上市日期、價格還是在品項的「上市資訊」填。
+        </p>
       </div>
 
       <div className="form-section" id="origin">

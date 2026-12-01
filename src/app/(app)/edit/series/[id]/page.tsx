@@ -9,9 +9,9 @@ import { SeriesForm } from "../series-form";
 
 export default async function EditSeriesPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [, { series, brand, sections }] = await Promise.all([requireEditorPage(), getSeriesForEdit(id)]);
+  const [, { series, brand, sections, markets }] = await Promise.all([requireEditorPage(), getSeriesForEdit(id)]);
   const images = await signMediaUrls(series.drinks.map((d) => d.image_path));
-  const { sections: _s, drinks, ...initial } = series;
+  const { sections: _s, drinks, series_markets, ...initial } = series;
 
   return (
     <Shell brandSlug={brand.slug} tab="edit">
@@ -22,7 +22,8 @@ export default async function EditSeriesPage({ params }: { params: Promise<{ id:
         brandSlug={brand.slug}
         brandName={brand.name}
         sections={sections}
-        initial={initial}
+        markets={markets}
+        initial={{ ...initial, market_ids: series_markets.map((m) => m.market_id) }}
         drinkCount={drinks.length}
       />
 
