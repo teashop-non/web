@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Shell } from "@/components/shell";
+import { BackLink } from "@/components/back-link";
 import { canEdit, getCurrentProfile } from "@/lib/auth";
 import { getDrinkDetail, getMarkets, getSweetnessLevels } from "@/lib/queries/catalog";
 import { flattenMarkets } from "@/lib/markets";
@@ -36,10 +37,12 @@ export default async function DrinkPage({ params }: { params: Promise<{ id: stri
   const seriesMarketIds = new Set(series.series_markets.map((m) => m.market_id));
   const seriesMarkets = flattenMarkets(markets).filter((m) => seriesMarketIds.has(m.id));
   const editor = canEdit(profile);
-  const isLive = drink.launches.some((l) => l.status === "live");
+  const isLive =
+    drink.status === "live" || (drink.status !== "archived" && drink.launches.some((l) => l.status === "live"));
 
   return (
     <Shell brandSlug={brand.slug} tab="products">
+      <BackLink href={`/${brand.slug}?section=${series.sections.slug}`} label={series.sections.name} />
       <div className="crumbs">
         <Link href={`/${brand.slug}`}>{brand.name}</Link> /{" "}
         <Link href={`/${brand.slug}?section=${series.sections.slug}`}>{series.sections.name}</Link> / {series.name}

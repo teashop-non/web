@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Shell } from "@/components/shell";
+import { BackLink } from "@/components/back-link";
 import { requireEditorPage } from "@/lib/auth";
 import { getDrinkDetail, getIngredientLibrary, getMarkets, getSweetnessLevels } from "@/lib/queries/catalog";
 import { getBrandSeriesOptions } from "@/lib/queries/edit";
@@ -33,6 +34,7 @@ export default async function EditDrinkPage({ params }: { params: Promise<{ id: 
 
   return (
     <Shell brandSlug={brand.slug} tab="edit">
+      <BackLink href={`/edit/series/${series.id}`} label={series.name} />
       <div className="crumbs">
         <Link href={`/${brand.slug}`}>{brand.name}</Link> / <Link href={`/edit/series/${series.id}`}>{series.name}</Link> / {drink.name}
       </div>

@@ -31,7 +31,8 @@ export default async function CatalogPage({
     ...sec,
     series: sec.series.map((s) => {
       const launches = s.drinks.flatMap((d) => d.launches).filter((l) => l.status !== "cancelled");
-      const isLive = launches.some((l) => l.status === "live");
+      // 已上市 = 狀態直接選「已上市」，或有品項的上市紀錄是「已上市」(手動選了已下架就以已下架為準)
+      const isLive = s.status === "live" || (s.status !== "archived" && launches.some((l) => l.status === "live"));
       const dates = launches.map((l) => l.launch_date).filter((d): d is string => Boolean(d)).sort();
       const sum = (days: number) =>
         launches.reduce((acc, l) => acc + (l.sales_stats.find((x) => x.period_days === days)?.cups ?? 0), 0);

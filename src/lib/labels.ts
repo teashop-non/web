@@ -6,6 +6,7 @@ export const PRODUCT_STATUS: Record<Enums["product_status"], string> = {
   draft: "草稿",
   developing: "研發中",
   ready: "待上市",
+  live: "已上市",
   archived: "已下架",
 };
 

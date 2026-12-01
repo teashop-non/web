@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Shell } from "@/components/shell";
+import { BackLink } from "@/components/back-link";
 import { canEdit, getCurrentProfile } from "@/lib/auth";
 import { getBrands, getIngredientDetail, getIngredientLibrary } from "@/lib/queries/catalog";
 import { IngredientForm } from "./ingredient-form";
@@ -35,6 +36,7 @@ export default async function IngredientsPage({
 
   return (
     <Shell brandSlug={brandSlug} tab="ingredients">
+      {(sp.id || sp.new) && <BackLink href={href({})} label="原料列表" />}
       <div className="page-head">
         <div>
           <div className="page-title">原料庫 Materials</div>

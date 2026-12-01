@@ -729,7 +729,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "viewer"|"editor"|"admin","asset_kind": "key_visual"|"photo"|"video"|"print"|"social"|"other","cup_size": "STD"|"M"|"L","launch_kind": "launch"|"export","launch_status": "planning"|"live"|"ended"|"cancelled","origin_type": "agent_request"|"competitor_hit"|"optimization"|"seasonal"|"other","product_status": "draft"|"developing"|"ready"|"archived","serve_temp": "any"|"ice"|"hot"
+            "app_role": "viewer"|"editor"|"admin","asset_kind": "key_visual"|"photo"|"video"|"print"|"social"|"other","cup_size": "STD"|"M"|"L","launch_kind": "launch"|"export","launch_status": "planning"|"live"|"ended"|"cancelled","origin_type": "agent_request"|"competitor_hit"|"optimization"|"seasonal"|"other","product_status": "draft"|"developing"|"ready"|"live"|"archived","serve_temp": "any"|"ice"|"hot"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -845,7 +845,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "app_role": ["viewer", "editor", "admin"],"asset_kind": ["key_visual", "photo", "video", "print", "social", "other"],"cup_size": ["STD", "M", "L"],"launch_kind": ["launch", "export"],"launch_status": ["planning", "live", "ended", "cancelled"],"origin_type": ["agent_request", "competitor_hit", "optimization", "seasonal", "other"],"product_status": ["draft", "developing", "ready", "archived"],"serve_temp": ["any", "ice", "hot"]
+            "app_role": ["viewer", "editor", "admin"],"asset_kind": ["key_visual", "photo", "video", "print", "social", "other"],"cup_size": ["STD", "M", "L"],"launch_kind": ["launch", "export"],"launch_status": ["planning", "live", "ended", "cancelled"],"origin_type": ["agent_request", "competitor_hit", "optimization", "seasonal", "other"],"product_status": ["draft", "developing", "ready", "live", "archived"],"serve_temp": ["any", "ice", "hot"]
           }
         }
 } as const

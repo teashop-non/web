@@ -1,4 +1,5 @@
 import { Shell } from "@/components/shell";
+import { BackLink } from "@/components/back-link";
 import { requireEditorPage } from "@/lib/auth";
 import { getBrand, getMarkets } from "@/lib/queries/catalog";
 import { getSections } from "@/lib/queries/edit";
@@ -16,6 +17,7 @@ export default async function NewSeriesPage({
 
   return (
     <Shell brandSlug={brand.slug} tab="edit">
+      <BackLink href={`/${brand.slug}?section=${section.slug}`} label={section.name} />
       <SeriesForm
         brandSlug={brand.slug}
         brandName={brand.name}
