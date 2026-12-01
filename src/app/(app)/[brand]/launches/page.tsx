@@ -8,6 +8,7 @@ import { getLaunchSchedule, groupByMonth, monthlyCounts, summarizeLaunches } fro
 import { signMediaUrls } from "@/lib/storage.server";
 import { LAUNCH_KIND, LAUNCH_STATUS, badgeClass, formatDay, formatMonth, formatNum, placeholderClass, todayTW, withEffectiveStatus } from "@/lib/labels";
 import { SalesButton } from "./sales-modal";
+import { launchGaps } from "@/lib/readiness";
 import { MarketFilter } from "@/components/market-filter";
 
 type SP = { market?: string; when?: string; month?: string; q?: string };
@@ -47,16 +48,18 @@ export default async function LaunchesPage({
 
   const today = todayTW();
   const in30 = new Date(Date.parse(`${today}T00:00:00Z`) + 30 * 86400_000).toISOString().slice(0, 10);
-  const when = sp.when === "upcoming" || sp.when === "live" || sp.when === "ending" ? sp.when : "all";
+  const when = sp.when === "upcoming" || sp.when === "live" || sp.when === "ending" || sp.when === "incomplete" ? sp.when : "all";
   // 即將下架 = 還在賣、結束日在 30 天內
   const isEnding = (r: (typeof all)[number]) => r.status === "live" && Boolean(r.end_date) && r.end_date! <= in30;
   const byWhen = all.filter((r) => {
     if (when === "live") return r.status === "live";
     if (when === "upcoming") return r.status === "planning";
     if (when === "ending") return isEnding(r);
+    if (when === "incomplete") return r.status !== "ended" && r.status !== "cancelled" && launchGaps(r).length > 0;
     return true;
   });
   const endingCount = all.filter(isEnding).length;
+  const incompleteCount = all.filter((r) => r.status !== "ended" && r.status !== "cancelled" && launchGaps(r).length > 0).length;
   const rows = sp.month ? byWhen.filter((r) => r.launch_month?.startsWith(sp.month!)) : byWhen;
 
   const summary = summarizeLaunches(all);
@@ -91,6 +94,7 @@ export default async function LaunchesPage({
         </div>
         <div className="filter-row">
           <MarketFilter markets={markets} value={sp.market} hrefFor={(code) => qs({ market: code })} />
+          <a href={`/export/launches?${new URLSearchParams({ brand: brand.slug, ...(sp.market ? { market: sp.market } : {}) })}`} className="btn sm ghost" download>匯出 Excel</a>
         </div>
       </div>
 
@@ -99,6 +103,7 @@ export default async function LaunchesPage({
         <Link href={qs({ when: "upcoming" })} className={`filter-pill ${when === "upcoming" ? "on" : ""}`}>即將上市</Link>
         <Link href={qs({ when: "live" })} className={`filter-pill ${when === "live" ? "on" : ""}`}>已上市</Link>
         <Link href={qs({ when: "ending" })} className={`filter-pill ${when === "ending" ? "on" : ""}`}>即將下架（30 天內）{endingCount ? ` ${endingCount}` : ""}</Link>
+        <Link href={qs({ when: "incomplete" })} className={`filter-pill ${when === "incomplete" ? "on" : ""}`}>資料不完整{incompleteCount ? ` ${incompleteCount}` : ""}</Link>
         {sp.month && <Link href={qs({ month: undefined })} className="filter-pill on">{formatMonth(sp.month)} ✕</Link>}
       </div>
 
@@ -154,6 +159,9 @@ export default async function LaunchesPage({
                     {r.kind === "export" && <span className="sched-tag export">{LAUNCH_KIND.export}</span>}
                     {r.end_date ? <span className={`sched-tag ${isEnding(r) ? "export" : ""}`}>至 {r.end_date.replaceAll("-", "/")}</span> : r.status === "live" ? <span className="sched-tag">常態</span> : null}
                   </div>
+                  {r.status !== "ended" && r.status !== "cancelled" && launchGaps(r).length > 0 && (
+                    <div className="sched-gaps">缺：{launchGaps(r).join("、")}</div>
+                  )}
                   {(r.cups_30 !== null || r.cups_60 !== null) && (
                     <div className="sched-sales">
                       30 天 <strong>{formatNum(r.cups_30)}</strong> 杯{r.share_30 !== null && ` (${r.share_30}%)`}　

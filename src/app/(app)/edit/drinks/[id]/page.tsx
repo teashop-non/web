@@ -10,6 +10,9 @@ import { DrinkImageUpload } from "../image-upload";
 import { RecipeEditor } from "../recipe-editor";
 import { LaunchesEditor } from "../launches-editor";
 import { AssetsEditor } from "../assets-editor";
+import { SaveAllProvider } from "@/components/save-all";
+import { drinkGaps } from "@/lib/readiness";
+import { displayStatus } from "@/lib/labels";
 
 export default async function EditDrinkPage({
   params,
@@ -31,6 +34,15 @@ export default async function EditDrinkPage({
   ]);
 
   const { series, recipes, launches, assets, ...base } = drink;
+  const gaps =
+    displayStatus(drink.status, launches).key === "archived"
+      ? []
+      : drinkGaps({
+          ...drink,
+          hasRecipe: recipes.some((r) => r.is_current),
+          hasMainIngredient: recipes.some((r) => r.is_current && r.recipe_items.some((it) => it.is_main)),
+          launches,
+        });
 
   // 原料 chip 只列這個品牌的 + 兩品牌共用的；劑量表已經用到的原料一定保留
   const usedIds = new Set(recipes.flatMap((r) => r.recipe_items.map((it) => it.ingredient_id)));
@@ -52,6 +64,12 @@ export default async function EditDrinkPage({
           ✓ 品項「{drink.name}」已建立。接著依序完成：上傳圖片 → 劑量表 → 上市紀錄（可以用下面的按鈕跳過去）。
         </div>
       )}
+      {gaps.length > 0 && (
+        <div className="gap-box">
+          <b>上市前還缺：</b>
+          {gaps.map((g) => <a key={g.key} href={`#${g.anchor}`} className="gap-chip">{g.label}</a>)}
+        </div>
+      )}
       <nav className="form-toc" aria-label="跳到">
         <a href="#basic">基本資訊</a>
         <a href="#image">圖片</a>
@@ -59,6 +77,7 @@ export default async function EditDrinkPage({
         <a href="#launches">上市紀錄{launches.length ? ` (${launches.length})` : ""}</a>
         <a href="#assets">素材{assets.length ? ` (${assets.length})` : ""}</a>
       </nav>
+      <SaveAllProvider>
       <DrinkForm initial={base} seriesLines={options} brandSlug={brand.slug} cancelHref={`/edit/series/${series.id}`} />
       <DrinkImageUpload drinkId={drink.id} url={drink.image_path ? urls[drink.image_path] ?? null : null} />
       <RecipeEditor
@@ -80,6 +99,7 @@ export default async function EditDrinkPage({
         seriesMarketIds={series.series_markets.map((m) => m.market_id)}
       />
       <AssetsEditor drinkId={drink.id} assets={assets} urls={urls} />
+      </SaveAllProvider>
     </Shell>
   );
 }

@@ -12,6 +12,7 @@ import type { Database } from "@/lib/database.types";
 import type { SeriesPickerLine } from "@/lib/queries/edit";
 import { SeriesPicker } from "./series-picker";
 import { useUnsavedWarning } from "@/components/use-unsaved-warning";
+import { useSaveAll } from "@/components/save-all";
 
 type Drink = Database["public"]["Tables"]["drinks"]["Row"];
 
@@ -50,28 +51,42 @@ export function DrinkForm({
   // 和最後一次儲存的內容比，有差就是還沒存
   const [saved, setSaved] = useState(() => JSON.stringify(f));
   const dirty = JSON.stringify(f) !== saved;
-  useUnsavedWarning(dirty);
+  // 編輯頁的「儲存全部變更」會一起存這一區 (新增品項頁沒有，自己提醒)
+  const inSaveAll = useSaveAll("drink", "基本資訊", Boolean(initial.id) && dirty, () => persist(true));
+  useUnsavedWarning(dirty && !inSaveAll);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setF({ ...f, [k]: e.target.value });
 
-  function save() {
+  /** 存檔；quiet = 由「儲存全部」呼叫 (不顯示自己的提示、不重新整理) */
+  async function persist(quiet = false): Promise<boolean> {
     setError(null);
-    if (!f.series_id) return setError("請先選這個品項屬於哪個系列");
+    if (!f.series_id) {
+      setError("請先選這個品項屬於哪個系列");
+      return false;
+    }
+    const r = await saveDrink({
+      id: initial.id,
+      ...f,
+      status: f.status as Drink["status"],
+      image_path: initial.image_path ?? null,
+      sort_order: initial.sort_order ?? 0,
+    });
+    if (!r.ok) {
+      setError(actionErrorText(r));
+      return false;
+    }
+    setSaved(JSON.stringify(f));
+    if (!initial.id) router.push(`/edit/drinks/${r.data.id}?created=1`);
+    else if (!quiet) {
+      toast.show("✓ 品項已儲存");
+      router.refresh();
+    }
+    return true;
+  }
+
+  function save() {
     start(async () => {
-      const r = await saveDrink({
-        id: initial.id,
-        ...f,
-        status: f.status as Drink["status"],
-        image_path: initial.image_path ?? null,
-        sort_order: initial.sort_order ?? 0,
-      });
-      if (!r.ok) return setError(actionErrorText(r));
-      setSaved(JSON.stringify(f));
-      if (!initial.id) router.push(`/edit/drinks/${r.data.id}?created=1`);
-      else {
-        toast.show("✓ 品項已儲存");
-        router.refresh();
-      }
+      await persist();
     });
   }
 

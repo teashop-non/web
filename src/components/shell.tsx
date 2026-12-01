@@ -14,11 +14,14 @@ export async function Shell({
   brandSlug,
   tab,
   sidebar,
+  searchQuery,
   children,
 }: {
   brandSlug: string;
   tab: ShellTab;
   sidebar?: React.ReactNode;
+  /** 搜尋頁把目前的關鍵字帶回搜尋框 */
+  searchQuery?: string;
   children: React.ReactNode;
 }) {
   const [profile, brands] = await Promise.all([requireUser(), getBrands()]);
@@ -47,6 +50,10 @@ export async function Shell({
           </Link>
         </div>
         <div className="nav-right">
+          <form action="/search" className="nav-search" role="search">
+            <input type="hidden" name="brand" value={brand.slug} />
+            <input name="q" defaultValue={searchQuery} placeholder="搜尋品項、系列、原料…" aria-label="全站搜尋" />
+          </form>
           {editor && (
             <>
               <Link href={`/edit/series/new?brand=${brand.slug}`} className="nav-add-btn">

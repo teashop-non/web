@@ -215,3 +215,30 @@ export async function getIngredientDetail(id: string) {
     prepHistory: prep_recipes.filter((r) => !r.is_current),
   };
 }
+
+/** 全站搜尋: 品項 (名稱 / 英文名 / 研發編號)、系列 (名稱 / 主題標籤)、原料 (名稱 / 編號) */
+export const searchAll = cachedQuery("search", async (supabase, raw: string) => {
+  const q = raw.replace(/[%,()*\\]/g, " ").trim();
+  if (!q) return { drinks: [], series: [], ingredients: [] };
+  const like = `%${q}%`;
+  const [drinks, series, ingredients] = await Promise.all([
+    supabase
+      .from("drinks")
+      .select("id, name, name_en, code, status, image_path, series!inner ( name, sections!inner ( name, brands!inner ( slug, name ) ) ), launches ( status, launch_date, end_date )")
+      .or(`name.ilike.${like},name_en.ilike.${like},code.ilike.${like}`)
+      .limit(40),
+    supabase
+      .from("series")
+      .select("id, name, theme_tag, status, sections!inner ( slug, name, brands!inner ( slug, name ) )")
+      .or(`name.ilike.${like},name_en.ilike.${like},theme_tag.ilike.${like}`)
+      .limit(30),
+    supabase
+      .from("ingredients")
+      .select("id, name, code, brand_id, status")
+      .eq("is_active", true)
+      .or(`name.ilike.${like},name_en.ilike.${like},code.ilike.${like}`)
+      .limit(40),
+  ]);
+  for (const r of [drinks, series, ingredients]) if (r.error) throw r.error;
+  return { drinks: drinks.data ?? [], series: series.data ?? [], ingredients: ingredients.data ?? [] };
+}, 60);
