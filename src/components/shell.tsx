@@ -4,7 +4,7 @@ import { getBrands } from "@/lib/queries/catalog";
 import { signOut } from "@/app/login/actions";
 import { BrandMemory } from "@/components/brand-memory";
 
-export type ShellTab = "products" | "launches" | "edit" | "ingredients" | "markets";
+export type ShellTab = "products" | "launches" | "edit" | "ingredients" | "markets" | "admin" | "history";
 
 /**
  * 全站外框: 上方導覽 + (選填) 左側欄。
@@ -69,6 +69,16 @@ export async function Shell({
               <Link href={`/markets?brand=${brand.slug}`} className="nav-menu-link">
                 上市區域管理
               </Link>
+              {editor && (
+                <Link href={`/history?brand=${brand.slug}`} className="nav-menu-link">
+                  修改紀錄
+                </Link>
+              )}
+              {profile.role === "admin" && (
+                <Link href={`/admin/users?brand=${brand.slug}`} className="nav-menu-link">
+                  使用者與權限
+                </Link>
+              )}
               <form action={signOut}>
                 <button type="submit">登出</button>
               </form>

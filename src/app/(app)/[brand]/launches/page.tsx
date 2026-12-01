@@ -8,8 +8,7 @@ import { getLaunchSchedule, groupByMonth, monthlyCounts, summarizeLaunches } fro
 import { signMediaUrls } from "@/lib/storage.server";
 import { LAUNCH_KIND, LAUNCH_STATUS, badgeClass, formatDay, formatMonth, formatNum, placeholderClass, todayTW, withEffectiveStatus } from "@/lib/labels";
 import { SalesButton } from "./sales-modal";
-import { SelectNav } from "@/components/select-nav";
-import { flattenMarkets, marketOptionLabel, marketTree } from "@/lib/markets";
+import { MarketFilter } from "@/components/market-filter";
 
 type SP = { market?: string; when?: string; month?: string; q?: string };
 
@@ -44,7 +43,6 @@ export default async function LaunchesPage({
   ]);
   // 狀態依日期自動推 (上市日到了 → 已上市、結束日過了 → 已結束)
   const all = withEffectiveStatus(schedule);
-  const topMarkets = marketTree(markets.filter((m) => m.is_active));
   const editor = canEdit(profile);
 
   const today = todayTW();
@@ -92,21 +90,7 @@ export default async function LaunchesPage({
           <div className="page-sub">{brand.name} · 依上市日期排列</div>
         </div>
         <div className="filter-row">
-          <Link href={qs({ market: undefined })} className={`filter-pill ${!sp.market ? "on" : ""}`}>全部區域</Link>
-          {topMarkets.map((m) => (
-            <Link key={m.code} href={qs({ market: m.code })} className={`filter-pill ${sp.market === m.code ? "on" : ""}`}>{m.name}</Link>
-          ))}
-          <SelectNav
-            value={sp.market ?? ""}
-            options={[
-              { value: "", label: "細選區域…", href: qs({ market: undefined }) },
-              ...flattenMarkets(markets.filter((m) => m.is_active || m.code === sp.market)).map((m) => ({
-                value: m.code,
-                label: marketOptionLabel(m),
-                href: qs({ market: m.code }),
-              })),
-            ]}
-          />
+          <MarketFilter markets={markets} value={sp.market} hrefFor={(code) => qs({ market: code })} />
         </div>
       </div>
 

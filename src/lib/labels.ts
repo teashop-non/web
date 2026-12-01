@@ -165,3 +165,11 @@ export type ServingMode = keyof typeof SERVING_MODE;
 
 /** 上市紀錄常用幣別 (可以自己輸入其他 3 碼代號) */
 export const CURRENCIES = ["TWD", "USD", "CAD", "SGD", "HKD", "THB", "MYR", "PHP", "IDR", "AUD", "MOP", "AED", "CNY", "RUB"] as const;
+
+// ---------------------------------------------------------------- 角色
+export const ROLE_LABEL = { viewer: "瀏覽者", editor: "編輯者", admin: "管理員" } as const;
+export const ROLE_HINT: Record<keyof typeof ROLE_LABEL, string> = {
+  viewer: "只能看",
+  editor: "可以新增、編輯、刪除系列、品項、劑量表、原料、上市紀錄",
+  admin: "編輯者全部 + 改上市區域、設定別人的角色",
+};
