@@ -2,11 +2,13 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { restoreRecipeVersion, saveRecipe } from "@/lib/actions/products";
+import { deleteRegionalRecipe, restoreRecipeVersion, saveRecipe } from "@/lib/actions/products";
 import { saveIngredient } from "@/lib/actions/ingredients";
 import { CUP_SIZE, SERVE_TEMP } from "@/lib/labels";
 import { useToast } from "@/components/toast";
 import type { Database } from "@/lib/database.types";
+import { ConfirmButton } from "@/components/confirm-button";
+import { flattenMarkets, marketOptionLabel, type Market } from "@/lib/markets";
 
 type Enums = Database["public"]["Enums"];
 type RecipeRow = Database["public"]["Tables"]["recipes"]["Row"];
@@ -83,6 +85,7 @@ function draftFrom(r?: EditorRecipe): Draft {
 /**
  * 劑量表編輯器
  * - 上方杯型 / 冰熱切換，每個組合各一張劑量表
+ * - 區域: 「標準」是預設劑量；某些區域有特殊劑量調整時，另存一張該區域的劑量表
  * - 原料庫 chip: 點一下加一行 (帶入預設份量與單位)，再點一下移除
  * - 「＋ 新增原料」加一行空白，從下拉選原料
  */
@@ -93,6 +96,7 @@ export function RecipeEditor({
   levels,
   recipes,
   library,
+  markets,
 }: {
   drinkId: string;
   brandId: string;
@@ -100,20 +104,31 @@ export function RecipeEditor({
   cupSizes: Enums["cup_size"][];
   recipes: EditorRecipe[];
   library: Library;
+  markets: Market[];
 }) {
   const router = useRouter();
   const toast = useToast();
   const [pending, start] = useTransition();
   const current = recipes.filter((r) => r.is_current);
-  const first = current.find((r) => cupSizes.includes(r.cup_size));
+  const first = current.find((r) => !r.market_id && cupSizes.includes(r.cup_size));
 
   const [cup, setCup] = useState<Enums["cup_size"]>(first?.cup_size ?? cupSizes[0]);
   const [temp, setTemp] = useState<Enums["serve_temp"]>(first?.temp ?? "any");
-  const key = `${cup}|${temp}`;
-  const currentFor = (c: string, t: string) => current.find((r) => r.cup_size === c && r.temp === t);
+  /** "" = 標準劑量表 */
+  const [mkt, setMkt] = useState("");
+  const key = `${cup}|${temp}|${mkt}`;
+  const currentFor = (c: string, t: string, m = mkt) =>
+    current.find((r) => r.cup_size === c && r.temp === t && (r.market_id ?? "") === m);
+
+  const marketOptions = flattenMarkets(markets);
+  const marketName = (id: string) => markets.find((m) => m.id === id)?.name ?? "";
+  // 這個杯型 + 冰熱已經有區域調整的區域
+  const adjusted = new Set(current.filter((r) => r.cup_size === cup && r.temp === temp && r.market_id).map((r) => r.market_id!));
+  const standard = currentFor(cup, temp, "");
 
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
-  const draft = drafts[key] ?? draftFrom(currentFor(cup, temp));
+  // 區域還沒有調整版 → 從標準版複製一份當起點
+  const draft = drafts[key] ?? draftFrom(currentFor(cup, temp) ?? (mkt ? standard : undefined));
   const update = (d: Draft) => setDrafts((all) => ({ ...all, [key]: d }));
   const setRows = (rows: Row[]) => update({ ...draft, rows });
 
@@ -128,7 +143,7 @@ export function RecipeEditor({
   const used = new Set(draft.rows.map((r) => r.ingredient_id).filter(Boolean));
   const thisRecipe = currentFor(cup, temp);
   const history = recipes
-    .filter((r) => r.cup_size === cup && r.temp === temp && !r.is_current)
+    .filter((r) => r.cup_size === cup && r.temp === temp && (r.market_id ?? "") === mkt && !r.is_current)
     .sort((a, b) => b.version - a.version);
 
   function rowFor(ingId: string): Row {
@@ -196,6 +211,7 @@ export function RecipeEditor({
         drink_id: drinkId,
         cup_size: cup,
         temp,
+        market_id: mkt || null,
         new_version: newVersion && Boolean(thisRecipe),
         header: {
           ...draft.header,
@@ -215,6 +231,22 @@ export function RecipeEditor({
       if (!r.ok) return setError(r.fieldErrors ? `${r.error}：${Object.keys(r.fieldErrors).join("、")}` : r.error);
       setNewVersion(false);
       toast.show("✓ 劑量表已儲存");
+      router.refresh();
+    });
+  }
+
+  function removeRegional() {
+    if (!mkt) return;
+    setError(null);
+    start(async () => {
+      const r = await deleteRegionalRecipe({ drink_id: drinkId, cup_size: cup, temp, market_id: mkt });
+      if (!r.ok) return setError(r.error);
+      setDrafts((all) => {
+        const { [key]: _drop, ...rest } = all;
+        return rest;
+      });
+      toast.show(`✓ 已刪除${marketName(mkt)}的劑量調整，之後用標準版`);
+      setMkt("");
       router.refresh();
     });
   }
@@ -249,6 +281,7 @@ export function RecipeEditor({
         <span>
           劑量表 — {CUP_SIZE[cup]}
           {temp !== "any" && ` ${SERVE_TEMP[temp]}`}
+          {mkt ? ` · ${marketName(mkt)}調整版` : markets.length ? " · 標準" : ""}
           {thisRecipe ? ` · 目前 v${thisRecipe.version}` : " · 尚未建立"}
         </span>
         <button className="btn primary sm" onClick={save} disabled={pending}>{pending ? "儲存中…" : "儲存劑量表"}</button>
@@ -275,6 +308,44 @@ export function RecipeEditor({
         </div>
         <span className="form-hint">● = 已有劑量表。冰熱配方一樣就用「不分冰熱」。</span>
       </div>
+
+      {markets.length > 0 && (
+        <div className="form-row" style={{ alignItems: "center" }}>
+          <div className="seg">
+            <button className={mkt === "" ? "on" : ""} onClick={() => setMkt("")}>
+              標準{standard ? " ●" : ""}
+            </button>
+            {[...adjusted].map((id) => (
+              <button key={id} className={mkt === id ? "on" : ""} onClick={() => setMkt(id)}>
+                {marketName(id)} ●
+              </button>
+            ))}
+            {mkt && !adjusted.has(mkt) && <button className="on">{marketName(mkt)}（新）</button>}
+          </div>
+          <select
+            className="form-select"
+            style={{ width: "auto", minWidth: 180 }}
+            value=""
+            onChange={(e) => e.target.value && setMkt(e.target.value)}
+            aria-label="新增區域劑量調整"
+          >
+            <option value="">＋ 區域劑量調整…</option>
+            {marketOptions
+              .filter((m) => m.is_active !== false && !adjusted.has(m.id))
+              .map((m) => <option key={m.id} value={m.id}>{marketOptionLabel(m)}</option>)}
+          </select>
+          <span className="form-hint">
+            {mkt
+              ? thisRecipe
+                ? `${marketName(mkt)}的門市用這張；其他區域用標準版。`
+                : `從標準版複製過來，改好按「儲存劑量表」才會建立${marketName(mkt)}的調整版。`
+              : "某些區域劑量不一樣時，選區域另存一張調整版。"}
+          </span>
+          {mkt && thisRecipe && (
+            <ConfirmButton onConfirm={removeRegional} disabled={pending}>刪除這個區域的調整</ConfirmButton>
+          )}
+        </div>
+      )}
 
       <div className="ing-library">
         <div className="ing-lib-title">

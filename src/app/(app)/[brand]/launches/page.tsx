@@ -8,6 +8,8 @@ import { getLaunchSchedule, groupByMonth, monthlyCounts, summarizeLaunches } fro
 import { signMediaUrls } from "@/lib/storage.server";
 import { LAUNCH_KIND, LAUNCH_STATUS, badgeClass, formatDay, formatMonth, formatNum, placeholderClass } from "@/lib/labels";
 import { SalesButton } from "./sales-modal";
+import { SelectNav } from "@/components/select-nav";
+import { flattenMarkets, marketOptionLabel, marketTree } from "@/lib/markets";
 
 type SP = { market?: string; when?: string; month?: string; q?: string };
 
@@ -22,11 +24,25 @@ export default async function LaunchesPage({
   const { brand: slug } = await params;
   const sp = await searchParams;
   const brand = await getBrand(slug);
-  const [markets, all, profile] = await Promise.all([
-    getMarkets(brand.id),
-    getLaunchSchedule({ brandSlug: brand.slug, marketCode: sp.market, q: sp.q }),
+  const markets = await getMarkets(brand.id);
+  // 選「亞太」= 亞太 + 底下所有上市區域、細區域
+  const picked = sp.market ? markets.find((m) => m.code === sp.market) : undefined;
+  const marketCodes = picked
+    ? (() => {
+        const ids = new Set([picked.id]);
+        let grew = true;
+        while (grew) {
+          grew = false;
+          for (const m of markets) if (m.parent_id && ids.has(m.parent_id) && !ids.has(m.id)) (ids.add(m.id), (grew = true));
+        }
+        return markets.filter((m) => ids.has(m.id)).map((m) => m.code);
+      })()
+    : undefined;
+  const [all, profile] = await Promise.all([
+    getLaunchSchedule({ brandSlug: brand.slug, marketCodes, q: sp.q }),
     getCurrentProfile(),
   ]);
+  const topMarkets = marketTree(markets.filter((m) => m.is_active));
   const editor = canEdit(profile);
 
   const today = new Date().toISOString().slice(0, 10);
@@ -69,10 +85,21 @@ export default async function LaunchesPage({
           <div className="page-sub">{brand.name} · 依上市日期排列</div>
         </div>
         <div className="filter-row">
-          <Link href={qs({ market: undefined })} className={`filter-pill ${!sp.market ? "on" : ""}`}>全部市場</Link>
-          {markets.map((m) => (
+          <Link href={qs({ market: undefined })} className={`filter-pill ${!sp.market ? "on" : ""}`}>全部區域</Link>
+          {topMarkets.map((m) => (
             <Link key={m.code} href={qs({ market: m.code })} className={`filter-pill ${sp.market === m.code ? "on" : ""}`}>{m.name}</Link>
           ))}
+          <SelectNav
+            value={sp.market ?? ""}
+            options={[
+              { value: "", label: "細選區域…", href: qs({ market: undefined }) },
+              ...flattenMarkets(markets.filter((m) => m.is_active || m.code === sp.market)).map((m) => ({
+                value: m.code,
+                label: marketOptionLabel(m),
+                href: qs({ market: m.code }),
+              })),
+            ]}
+          />
         </div>
       </div>
 

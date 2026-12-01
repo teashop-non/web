@@ -36,6 +36,48 @@ join (values
 ) as v(brand_slug, code, name, name_en, sort_order) on v.brand_slug = b.slug
 on conflict (brand_id, code) do nothing;
 
+-- 上市區域樹 (區塊 > 上市區域 > 細區域)，同 20261201000001_market_regions.sql
+-- 吃茶三千: 原本的 台灣 / 北美 / 亞太 變成區塊 (已有的上市紀錄不受影響)
+update public.markets m set level = 'block', parent_id = null
+from public.brands b
+where b.id = m.brand_id and b.slug = 'sanqian' and m.code in ('TW', 'NA', 'APAC');
+
+-- 上市區域 (依 2026-12-01 門市表)
+insert into public.markets (brand_id, code, name, name_en, level, parent_id, sort_order)
+select b.id, v.code, v.name, v.name_en, 'region', p.id, v.sort_order
+from public.brands b
+join (values
+  ('TW',   'TW-ALL', '台灣',   'Taiwan',          11),
+  ('NA',   'US',     '美國',   'United States',   21),
+  ('NA',   'CA',     '加拿大', 'Canada',          22),
+  ('APAC', 'SG',     '新加坡', 'Singapore',       31),
+  ('APAC', 'HK',     '香港',   'Hong Kong',       32),
+  ('APAC', 'TH',     '泰國',   'Thailand',        33),
+  ('APAC', 'SEA',    '東南亞', 'Southeast Asia',  34),
+  ('APAC', 'APAC-OTHER', '其他', 'Other',         35)
+) as v(parent_code, code, name, name_en, sort_order) on true
+join public.markets p on p.brand_id = b.id and p.code = v.parent_code
+where b.slug = 'sanqian'
+on conflict (brand_id, code) do nothing;
+
+-- 細區域 (國家)
+insert into public.markets (brand_id, code, name, name_en, level, parent_id, sort_order)
+select b.id, v.code, v.name, v.name_en, 'sub', p.id, v.sort_order
+from public.brands b
+join (values
+  ('SEA',        'MY', '馬來西亞',         'Malaysia',              1),
+  ('SEA',        'PH', '菲律賓',           'Philippines',           2),
+  ('SEA',        'ID', '印尼',             'Indonesia',             3),
+  ('APAC-OTHER', 'AU', '澳洲',             'Australia',             1),
+  ('APAC-OTHER', 'RU', '俄羅斯',           'Russia',                2),
+  ('APAC-OTHER', 'MO', '澳門',             'Macao',                 3),
+  ('APAC-OTHER', 'AE', '阿拉伯聯合大公國', 'United Arab Emirates',  4),
+  ('APAC-OTHER', 'CN', '中國',             'China',                 5)
+) as v(parent_code, code, name, name_en, sort_order) on true
+join public.markets p on p.brand_id = b.id and p.code = v.parent_code
+where b.slug = 'sanqian'
+on conflict (brand_id, code) do nothing;
+
 -- 單位 (劑量表下拉選單) ----------------------------------------------------------
 insert into public.units (code, label, sort_order) values
   ('g',     'g 克',     1),

@@ -25,9 +25,10 @@ export const getBrand = cache(async (slug: string) => {
 const fetchMarkets = cachedQuery("markets", async (supabase, brandId: string) => {
   const { data, error } = await supabase
     .from("markets")
-    .select("id, code, name, name_en")
+    .select("id, code, name, name_en, level, parent_id, is_active, sort_order, note")
     .eq("brand_id", brandId)
-    .order("sort_order");
+    .order("sort_order")
+    .order("name");
   if (error) throw error;
   return data;
 });
@@ -57,11 +58,12 @@ const fetchCatalog = cachedQuery("catalog", async (supabase, brandId: string) =>
       `id, slug, name,
        series (
          id, name, theme_tag, origin_type, origin_note, common_notes, status, okr_year,
+         series_markets ( market_id ),
          drinks (
            id, name, flavor, mouthfeel, image_path,
            launches (
              launch_date, status, price, cost,
-             markets ( code, name ),
+             market_id,
              sales_stats ( period_days, cups )
            )
          )
@@ -103,11 +105,12 @@ const fetchDrinkDetail = cachedQuery("drink-detail", async (supabase, drinkId: s
       .from("drinks")
       .select(
         `*,
-         series!inner ( *, sections!inner ( id, slug, name, brands!inner ( id, slug, name, cup_sizes ) ) ),
+         series!inner ( *, series_markets ( market_id ), sections!inner ( id, slug, name, brands!inner ( id, slug, name, cup_sizes ) ) ),
          recipes (
            *,
            tea:ingredients!recipes_tea_ingredient_id_fkey ( id, name ),
            sugar:ingredients!recipes_sugar_ingredient_id_fkey ( id, name ),
+           region:markets!recipes_market_id_fkey ( id, name ),
            recipe_sweetness ( level_id, amount ),
            recipe_items ( *, ingredients ( id, name, category_id ), units ( code, label ) )
          ),
@@ -134,7 +137,10 @@ export const getDrinkDetail = cache(async (drinkId: string) => {
   if (!drink) notFound();
   return {
     drink,
-    currentRecipes: drink.recipes.filter((r) => r.is_current),
+    // 標準版在前，區域調整版跟在後面
+    currentRecipes: drink.recipes
+      .filter((r) => r.is_current)
+      .sort((a, b) => Number(Boolean(a.market_id)) - Number(Boolean(b.market_id))),
     pastRecipes: drink.recipes.filter((r) => !r.is_current),
     mainIngredients,
   };

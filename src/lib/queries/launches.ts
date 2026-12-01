@@ -7,7 +7,8 @@ type LaunchStatus = Database["public"]["Enums"]["launch_status"];
 
 export type LaunchFilters = {
   brandSlug?: string;
-  marketCode?: string;
+  /** 上市區域代碼 (含底下的細區域，呼叫端先展開) */
+  marketCodes?: string[];
   status?: LaunchStatus;
   /** YYYY-MM-DD，含 */
   from?: string;
@@ -25,7 +26,7 @@ export const getLaunchSchedule = cachedQuery("launch-schedule", async (supabase,
     .order("launch_date", { ascending: true, nullsFirst: false });
 
   if (filters.brandSlug) query = query.eq("brand_slug", filters.brandSlug);
-  if (filters.marketCode) query = query.eq("market_code", filters.marketCode);
+  if (filters.marketCodes?.length) query = query.in("market_code", filters.marketCodes);
   if (filters.status) query = query.eq("status", filters.status);
   if (filters.from) query = query.gte("launch_date", filters.from);
   if (filters.to) query = query.lt("launch_date", filters.to);

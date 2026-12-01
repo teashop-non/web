@@ -1,7 +1,7 @@
 import "server-only";
 import { notFound } from "next/navigation";
 import { cachedQuery } from "@/lib/queries/cache";
-import { getBrand, getBrands } from "@/lib/queries/catalog";
+import { getBrand, getBrands, getMarkets } from "@/lib/queries/catalog";
 
 export const getSections = cachedQuery("sections", async (supabase, brandId: string) => {
   const { data, error } = await supabase
@@ -16,7 +16,7 @@ export const getSections = cachedQuery("sections", async (supabase, brandId: str
 const fetchSeriesForEdit = cachedQuery("series-edit", async (supabase, id: string) => {
   const { data, error } = await supabase
     .from("series")
-    .select(`*, sections!inner ( id, brand_id ), drinks ( id, name, status, image_path, sort_order )`)
+    .select(`*, series_markets ( market_id ), sections!inner ( id, brand_id ), drinks ( id, name, status, image_path, sort_order )`)
     .eq("id", id)
     .order("sort_order", { referencedTable: "drinks" })
     .maybeSingle();
@@ -30,7 +30,8 @@ export async function getSeriesForEdit(id: string) {
   if (!data) notFound();
   const brand = brands.find((b) => b.id === data.sections.brand_id);
   if (!brand) notFound();
-  return { series: data, brand, sections: await getSections(brand.id) };
+  const [sections, markets] = await Promise.all([getSections(brand.id), getMarkets(brand.id)]);
+  return { series: data, brand, sections, markets };
 }
 
 /** 新增品項時: 由 series id 找品牌 */

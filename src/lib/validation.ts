@@ -32,6 +32,11 @@ const optDate = z
   .refine((v) => v === null || /^\d{4}-\d{2}-\d{2}$/.test(v), "日期格式 YYYY-MM-DD");
 
 const id = z.uuid();
+/** 選填的關聯 id: 表單下拉選「—」送來的空字串也當成沒選 */
+const optId = z
+  .union([z.uuid(), z.literal("")])
+  .nullish()
+  .transform((v) => v || null);
 const name = z.string().trim().min(1, "必填").max(200);
 
 // ---------------------------------------------------------------- 系列
@@ -60,7 +65,7 @@ export const seriesSchema = z.object({
   origin_note: optText,
   common_notes: optText,
   status: z.enum(E.product_status).default("draft"),
-  owner_id: id.nullish().transform((v) => v ?? null),
+  owner_id: optId,
   cover_path: optText,
   sort_order: z.number().int().default(0),
   // 銷售話術
@@ -74,6 +79,8 @@ export const seriesSchema = z.object({
   coupons: z.array(couponRow).max(50).default([]).transform(dropEmpty),
   serving_mode: z.enum(Object.keys(SERVING_MODE) as [keyof typeof SERVING_MODE]).nullish().transform((v) => v ?? null),
   serving_options: optText,
+  // 上市區域 (series_markets)；undefined = 不動
+  market_ids: z.array(id).max(200).optional(),
 });
 export type SeriesInput = z.input<typeof seriesSchema>;
 
@@ -110,20 +117,22 @@ export const recipeSchema = z.object({
   drink_id: id,
   cup_size: z.enum(E.cup_size),
   temp: z.enum(E.serve_temp).default("any"),
+  /** 空 = 標準劑量表；有值 = 該區域的特殊劑量調整 */
+  market_id: optId,
   /** true = 保留舊版，另存為新版本 */
   new_version: z.boolean().default(false),
   header: z
     .object({
       effective_date: optDate,
       cup_volume_ml: optNum,
-      tea_ingredient_id: id.nullish().transform((v) => v ?? null),
+      tea_ingredient_id: optId,
       tea_grams: optNum,
       water_ml: optNum,
       water_temp_c: optNum,
       steep_seconds: optNum,
       brew_notes: optText,
       notes: optText,
-      sugar_ingredient_id: id.nullish().transform((v) => v ?? null),
+      sugar_ingredient_id: optId,
       sugar_unit: z.string().min(1).default("g"),
       sweetness: z
         .array(z.object({ level_id: id, amount: z.coerce.number().min(0, "糖量不能是負數") }))
@@ -151,8 +160,8 @@ export type RecipeInput = z.input<typeof recipeSchema>;
 // ---------------------------------------------------------------- 原料庫
 export const ingredientSchema = z.object({
   id: id.optional(),
-  category_id: id.nullish().transform((v) => v ?? null),
-  brand_id: id.nullish().transform((v) => v ?? null),   // 空 = 兩品牌共用
+  category_id: optId,
+  brand_id: optId,   // 空 = 兩品牌共用
   code: optText,                                          // 編號分類，例如 B-O-T-0002（A = 喫茶小舖、B = 吃茶三千）
   status: z.enum(INGREDIENT_STATUS).default("正式物料"),
   name,
@@ -242,8 +251,8 @@ export type SalesInput = z.input<typeof salesSchema>;
 // ---------------------------------------------------------------- 素材
 export const assetSchema = z
   .object({
-    series_id: id.nullish().transform((v) => v ?? null),
-    drink_id: id.nullish().transform((v) => v ?? null),
+    series_id: optId,
+    drink_id: optId,
     kind: z.enum(E.asset_kind),
     title: optText,
     storage_path: optText,
@@ -267,3 +276,34 @@ export const setRoleSchema = z.object({
 });
 
 export const deleteSchema = z.object({ id });
+
+/** 刪掉某個區域的劑量調整 (所有版本)，標準版不能用這個刪 */
+export const regionalRecipeSchema = z.object({
+  drink_id: id,
+  cup_size: z.enum(E.cup_size),
+  temp: z.enum(E.serve_temp),
+  market_id: id,
+});
+
+// ---------------------------------------------------------------- 上市區域 (admin)
+export const marketSchema = z.object({
+  id: id.optional(),
+  brand_id: id,
+  level: z.enum(["block", "region", "sub"]),
+  parent_id: optId,
+  name,
+  name_en: optText,
+  /** 代碼只用在網址篩選；空白 = 自動產生 */
+  code: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .max(40)
+    .nullish()
+    .transform((v) => v || null)
+    .refine((v) => v === null || /^[A-Z0-9_-]+$/.test(v), "代碼只能用英文大寫、數字、- 或 _"),
+  sort_order: z.coerce.number().int().default(0),
+  is_active: z.boolean().default(true),
+  note: optText,
+});
+export type MarketInput = z.input<typeof marketSchema>;

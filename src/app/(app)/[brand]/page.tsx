@@ -6,6 +6,7 @@ import { SelectNav } from "@/components/select-nav";
 import { canEdit, getCurrentProfile } from "@/lib/auth";
 import { getBrandCatalog } from "@/lib/queries/catalog";
 import { signMediaUrls } from "@/lib/storage.server";
+import { flattenMarkets, marketOptionLabel, withAncestors } from "@/lib/markets";
 import { ORIGIN_TYPE, PRODUCT_STATUS, badgeClass, formatNum, placeholderClass } from "@/lib/labels";
 
 type SP = { section?: string; status?: string; market?: string };
@@ -23,6 +24,8 @@ export default async function CatalogPage({
   const [{ brand, sections, markets }, profile] = await Promise.all([getBrandCatalog(slug), getCurrentProfile()]);
   const editor = canEdit(profile);
 
+  const orderedMarkets = flattenMarkets(markets);
+
   // ---------- 每個系列的摘要
   const enriched = sections.map((sec) => ({
     ...sec,
@@ -38,13 +41,20 @@ export default async function CatalogPage({
         isLive,
         statusKey: isLive ? ("live" as const) : s.status,
         statusLabel: isLive ? "已上市" : PRODUCT_STATUS[s.status],
-        marketNames: [...new Set(launches.map((l) => l.markets.name))],
-        marketCodes: new Set(launches.map((l) => l.markets.code)),
+        // 上市區域 = 系列直接勾的 + 品項上市紀錄的
+        marketIds: [...new Set([...s.series_markets.map((m) => m.market_id), ...launches.map((l) => l.market_id)])],
         time: dates[0] ? dates[0].slice(0, 7).replace("-", ".") : s.okr_year ? String(s.okr_year) : "—",
         cups30: sum(30),
         cups60: sum(60),
       };
-    }),
+    }).map((s) => ({
+      ...s,
+      marketNames: orderedMarkets
+        .filter((m) => s.marketIds.includes(m.id))
+        .map((m) => m.name),
+      // 篩選用: 自己 + 所有上層 (選「亞太」時，勾新加坡的也算)
+      marketScope: withAncestors(markets, s.marketIds),
+    })),
   }));
 
   // ---------- KPI (整個品牌)
@@ -64,10 +74,17 @@ export default async function CatalogPage({
   // ---------- 目前分區 + 篩選
   const section = enriched.find((s) => s.slug === sp.section) ?? enriched[0];
   const statusFilter = sp.status === "dev" || sp.status === "live" ? sp.status : "all";
+  const filterMarket = sp.market ? markets.find((m) => m.code === sp.market) : undefined;
+  const filterUp = filterMarket ? withAncestors(markets, [filterMarket.id]) : new Set<string>();
   const rows = (section?.series ?? []).filter((s) => {
     if (statusFilter === "dev" && (s.isLive || s.status !== "developing")) return false;
     if (statusFilter === "live" && !s.isLive) return false;
-    if (sp.market && !s.marketCodes.has(sp.market)) return false;
+    if (filterMarket) {
+      // 系列勾的區域在篩選區域底下，或系列勾的是篩選區域的上層 (例如勾「整個亞太」、篩新加坡)
+      const below = s.marketScope.has(filterMarket.id);
+      const above = s.marketIds.some((id) => filterUp.has(id));
+      if (!below && !above) return false;
+    }
     return true;
   });
 
@@ -134,8 +151,12 @@ export default async function CatalogPage({
           <SelectNav
             value={sp.market ?? ""}
             options={[
-              { value: "", label: "市場：全部", href: qs({ market: undefined }) },
-              ...markets.map((m) => ({ value: m.code, label: m.name, href: qs({ market: m.code }) })),
+              { value: "", label: "區域：全部", href: qs({ market: undefined }) },
+              ...flattenMarkets(markets.filter((m) => m.is_active || m.code === sp.market)).map((m) => ({
+                value: m.code,
+                label: marketOptionLabel(m),
+                href: qs({ market: m.code }),
+              })),
             ]}
           />
           {editor && section && (
@@ -153,7 +174,7 @@ export default async function CatalogPage({
           <div className="acc-grid acc-col-heads">
             <span />
             <span className="col-head">系列名稱</span>
-            <span className="col-head hide-sm">上市市場</span>
+            <span className="col-head hide-sm">上市區域</span>
             <span className="col-head">狀態</span>
             <span className="col-head r">品項</span>
             <span className="col-head r hide-sm">時間</span>

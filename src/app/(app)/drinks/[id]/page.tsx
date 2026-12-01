@@ -2,7 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { Shell } from "@/components/shell";
 import { canEdit, getCurrentProfile } from "@/lib/auth";
-import { getDrinkDetail, getSweetnessLevels } from "@/lib/queries/catalog";
+import { getDrinkDetail, getMarkets, getSweetnessLevels } from "@/lib/queries/catalog";
+import { flattenMarkets } from "@/lib/markets";
 import { signMediaUrls } from "@/lib/storage.server";
 import { SeriesSalesStore } from "@/components/series-sales-store";
 import {
@@ -27,10 +28,13 @@ export default async function DrinkPage({ params }: { params: Promise<{ id: stri
   ]);
   const series = drink.series;
   const brand = series.sections.brands;
-  const [urls, levels] = await Promise.all([
+  const [urls, levels, markets] = await Promise.all([
     signMediaUrls([drink.image_path, ...drink.assets.map((a) => a.storage_path)]),
     getSweetnessLevels(brand.id),
+    getMarkets(brand.id),
   ]);
+  const seriesMarketIds = new Set(series.series_markets.map((m) => m.market_id));
+  const seriesMarkets = flattenMarkets(markets).filter((m) => seriesMarketIds.has(m.id));
   const editor = canEdit(profile);
   const isLive = drink.launches.some((l) => l.status === "live");
 
@@ -70,6 +74,12 @@ export default async function DrinkPage({ params }: { params: Promise<{ id: stri
             {series.origin_type && ` · 緣由：${ORIGIN_TYPE[series.origin_type]}`}
             {series.origin_note && `（${series.origin_note}）`}
           </div>
+          {seriesMarkets.length > 0 && (
+            <div className="m-tags" style={{ margin: "-6px 0 14px" }}>
+              <span className="muted">上市區域</span>
+              {seriesMarkets.map((m) => <span key={m.id} className="m-tag">{m.name}</span>)}
+            </div>
+          )}
           {drink.pitch ? (
             <div className="pitch">
               <div className="block-label">30 秒話術</div>
@@ -120,10 +130,11 @@ export default async function DrinkPage({ params }: { params: Promise<{ id: stri
           <div className="form-section-title">
             <span>
               劑量表 — {CUP_SIZE[r.cup_size]}
-              {r.temp !== "any" && ` ${SERVE_TEMP[r.temp]}`} · v{r.version}
+              {r.temp !== "any" && ` ${SERVE_TEMP[r.temp]}`}
+              {r.region ? ` · ${r.region.name}調整版` : markets.length && currentRecipes.some((x) => x.market_id) ? " · 標準" : ""} · v{r.version}
               {r.effective_date && ` · ${r.effective_date} 生效`}
             </span>
-            {pastRecipes.some((p) => p.cup_size === r.cup_size && p.temp === r.temp) && <span className="muted">有舊版本</span>}
+            {pastRecipes.some((p) => p.cup_size === r.cup_size && p.temp === r.temp && p.market_id === r.market_id) && <span className="muted">有舊版本</span>}
           </div>
           {(r.tea_grams || r.water_ml || r.water_temp_c || r.steep_seconds) && (
             <div className="brew">
@@ -177,7 +188,7 @@ export default async function DrinkPage({ params }: { params: Promise<{ id: stri
           <div className="table-wrap">
             <table className="data">
               <thead>
-                <tr><th>市場</th><th>類型</th><th>日期</th><th>狀態</th><th>30 天</th><th>60 天</th><th>定價</th></tr>
+                <tr><th>上市區域</th><th>類型</th><th>日期</th><th>狀態</th><th>30 天</th><th>60 天</th><th>定價</th></tr>
               </thead>
               <tbody>
                 {drink.launches.map((l) => {
