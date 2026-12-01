@@ -62,7 +62,7 @@ const fetchCatalog = cachedQuery("catalog", async (supabase, brandId: string) =>
          drinks (
            id, name, flavor, mouthfeel, image_path,
            launches (
-             launch_date, status, price, cost,
+             launch_date, end_date, status, price, cost,
              market_id,
              sales_stats ( period_days, cups )
            )

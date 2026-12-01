@@ -51,17 +51,48 @@ export const ASSET_KIND: Record<Enums["asset_kind"], string> = {
   other: "其他",
 };
 
+/** 今天 (台灣時間) YYYY-MM-DD */
+export function todayTW(): string {
+  return new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
+}
+
+type LaunchLike = { status: Enums["launch_status"] | null; launch_date?: string | null; end_date?: string | null };
+
 /**
- * 系列 / 品項畫面上顯示的狀態 (全站統一用這個):
- * 已下架 > 有任何一筆上市紀錄是「已上市」→ 已上市 > 自己填的狀態。
+ * 上市紀錄「現在」的狀態: 依日期自動推，不用回來手動改。
+ * - 已取消、已結束: 照填的
+ * - 結束日過了 → 已結束 (排程下架、提前下架都靠結束日)
+ * - 規劃中但上市日到了 → 已上市
+ */
+export function effectiveLaunchStatus(l: LaunchLike, today = todayTW()): Enums["launch_status"] {
+  const status = l.status ?? "planning";
+  if (status === "cancelled" || status === "ended") return status;
+  if (l.end_date && l.end_date < today) return "ended";
+  if (status === "planning" && l.launch_date && l.launch_date <= today) return "live";
+  return status;
+}
+
+/** 上市紀錄列表換成「現在」的狀態 (畫面、篩選、統計都用這個) */
+export function withEffectiveStatus<T extends LaunchLike>(rows: T[], today = todayTW()): T[] {
+  return rows.map((r) => ({ ...r, status: effectiveLaunchStatus(r, today) }));
+}
+
+/**
+ * 系列 / 品項畫面上顯示的狀態 (全站統一用這個)，和上市紀錄連動:
+ * 1. 手動選「已下架」→ 已下架 (例如整個系列決定停掉)
+ * 2. 有任何一筆上市紀錄現在在賣 → 已上市
+ * 3. 上過市、而且所有上市紀錄都結束了 (沒有還在規劃的) → 已下架
+ * 4. 其他 → 自己選的狀態 (草稿 / 研發中 / 待上市 / 已上市)
  */
 export function displayStatus(
   status: Enums["product_status"],
-  launches: { status: Enums["launch_status"] }[] = [],
-): { key: Enums["product_status"] | "live"; label: string } {
+  launches: LaunchLike[] = [],
+  today = todayTW(),
+): { key: Enums["product_status"]; label: string; auto?: boolean } {
   if (status === "archived") return { key: "archived", label: PRODUCT_STATUS.archived };
-  if (status === "live") return { key: "live", label: PRODUCT_STATUS.live };
-  if (launches.some((l) => l.status === "live")) return { key: "live", label: "已上市" };
+  const eff = launches.map((l) => effectiveLaunchStatus(l, today)).filter((s) => s !== "cancelled");
+  if (eff.includes("live")) return { key: "live", label: PRODUCT_STATUS.live, auto: status !== "live" };
+  if (eff.length > 0 && eff.every((s) => s === "ended")) return { key: "archived", label: PRODUCT_STATUS.archived, auto: true };
   return { key: status, label: PRODUCT_STATUS[status] };
 }
 
