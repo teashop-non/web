@@ -148,6 +148,7 @@ export default async function CatalogPage({
         </div>
         <div className="filter-row">
           <MarketFilter markets={markets} value={sp.market} hrefFor={(code) => qs({ market: code })} />
+          <a href={`/export/recipes?brand=${brand.slug}`} className="btn sm ghost" download title="這個品牌所有現行劑量表">匯出劑量表</a>
           {editor && section && (
             <Link href={`/edit/series/new?brand=${brand.slug}&section=${section.slug}`} className="btn primary sm">
               ＋ 新增系列

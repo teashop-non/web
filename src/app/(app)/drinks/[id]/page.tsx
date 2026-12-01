@@ -7,6 +7,7 @@ import { getDrinkDetail, getMarkets, getSweetnessLevels } from "@/lib/queries/ca
 import { flattenMarkets } from "@/lib/markets";
 import { signMediaUrls } from "@/lib/storage.server";
 import { SeriesSalesStore } from "@/components/series-sales-store";
+import { drinkGaps } from "@/lib/readiness";
 import {
   ASSET_KIND,
   CUP_SIZE,
@@ -43,6 +44,16 @@ export default async function DrinkPage({ params }: { params: Promise<{ id: stri
   const seriesMarkets = flattenMarkets(markets).filter((m) => marketIds.has(m.id));
   const editor = canEdit(profile);
   const st = displayStatus(drink.status, drink.launches);
+  // 上市前檢查: 已下架的就不提醒了
+  const gaps =
+    st.key === "archived"
+      ? []
+      : drinkGaps({
+          ...drink,
+          hasRecipe: currentRecipes.length > 0,
+          hasMainIngredient: mainIngredients.length > 0,
+          launches: drink.launches,
+        });
 
   return (
     <Shell brandSlug={brand.slug} tab="products">
@@ -70,7 +81,10 @@ export default async function DrinkPage({ params }: { params: Promise<{ id: stri
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <h1 style={{ fontSize: "1.8462rem", lineHeight: 1.3 }}>{drink.name}</h1>
             <span className={`status-badge ${badgeClass(st.key)}`}>{st.label}</span>
-            {editor && <Link href={`/edit/drinks/${drink.id}`} className="btn sm" style={{ marginLeft: "auto" }}>編輯</Link>}
+            <span style={{ marginLeft: "auto", display: "flex", gap: 6 }}>
+              {currentRecipes.length > 0 && <a href={`/export/recipes?drink=${drink.id}`} className="btn sm ghost" download>匯出劑量表</a>}
+              {editor && <Link href={`/edit/drinks/${drink.id}`} className="btn sm">編輯</Link>}
+            </span>
           </div>
           {drink.name_en && <div className="muted" style={{ fontSize: "1.0769rem" }}>{drink.name_en}</div>}
           <div className="muted" style={{ margin: "4px 0 14px" }}>
@@ -96,6 +110,19 @@ export default async function DrinkPage({ params }: { params: Promise<{ id: stri
           )}
         </div>
       </div>
+
+      {gaps.length > 0 && (
+        <div className="gap-box">
+          <b>上市前還缺 {gaps.length} 項：</b>
+          {gaps.map((g) =>
+            editor ? (
+              <Link key={g.key} href={`/edit/drinks/${drink.id}#${g.anchor}`} className="gap-chip">{g.label}</Link>
+            ) : (
+              <span key={g.key} className="gap-chip">{g.label}</span>
+            ),
+          )}
+        </div>
+      )}
 
       <div className="detail-grid" style={{ marginBottom: 16 }}>
         <div className="detail-cell"><div className="block-label">風味</div><div className="block-text">{drink.flavor || "—"}</div></div>

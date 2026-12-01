@@ -10,6 +10,8 @@ import { DrinkImageUpload } from "../image-upload";
 import { RecipeEditor } from "../recipe-editor";
 import { LaunchesEditor } from "../launches-editor";
 import { AssetsEditor } from "../assets-editor";
+import { drinkGaps } from "@/lib/readiness";
+import { displayStatus } from "@/lib/labels";
 
 export default async function EditDrinkPage({
   params,
@@ -31,6 +33,15 @@ export default async function EditDrinkPage({
   ]);
 
   const { series, recipes, launches, assets, ...base } = drink;
+  const gaps =
+    displayStatus(drink.status, launches).key === "archived"
+      ? []
+      : drinkGaps({
+          ...drink,
+          hasRecipe: recipes.some((r) => r.is_current),
+          hasMainIngredient: recipes.some((r) => r.is_current && r.recipe_items.some((it) => it.is_main)),
+          launches,
+        });
 
   // 原料 chip 只列這個品牌的 + 兩品牌共用的；劑量表已經用到的原料一定保留
   const usedIds = new Set(recipes.flatMap((r) => r.recipe_items.map((it) => it.ingredient_id)));
@@ -50,6 +61,12 @@ export default async function EditDrinkPage({
       {created && (
         <div className="notice">
           ✓ 品項「{drink.name}」已建立。接著依序完成：上傳圖片 → 劑量表 → 上市紀錄（可以用下面的按鈕跳過去）。
+        </div>
+      )}
+      {gaps.length > 0 && (
+        <div className="gap-box">
+          <b>上市前還缺：</b>
+          {gaps.map((g) => <a key={g.key} href={`#${g.anchor}`} className="gap-chip">{g.label}</a>)}
         </div>
       )}
       <nav className="form-toc" aria-label="跳到">
