@@ -6,6 +6,7 @@ export const PRODUCT_STATUS: Record<Enums["product_status"], string> = {
   draft: "草稿",
   developing: "研發中",
   ready: "待上市",
+  live: "已上市",
   archived: "已下架",
 };
 
@@ -59,6 +60,7 @@ export function displayStatus(
   launches: { status: Enums["launch_status"] }[] = [],
 ): { key: Enums["product_status"] | "live"; label: string } {
   if (status === "archived") return { key: "archived", label: PRODUCT_STATUS.archived };
+  if (status === "live") return { key: "live", label: PRODUCT_STATUS.live };
   if (launches.some((l) => l.status === "live")) return { key: "live", label: "已上市" };
   return { key: status, label: PRODUCT_STATUS[status] };
 }

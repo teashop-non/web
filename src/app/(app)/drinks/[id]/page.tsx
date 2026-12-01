@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Shell } from "@/components/shell";
+import { BackLink } from "@/components/back-link";
 import { canEdit, getCurrentProfile } from "@/lib/auth";
 import { getDrinkDetail, getMarkets, getSweetnessLevels } from "@/lib/queries/catalog";
 import { flattenMarkets } from "@/lib/markets";
@@ -44,6 +45,7 @@ export default async function DrinkPage({ params }: { params: Promise<{ id: stri
 
   return (
     <Shell brandSlug={brand.slug} tab="products">
+      <BackLink href={`/${brand.slug}?section=${series.sections.slug}`} label={series.sections.name} />
       <div className="crumbs">
         <Link href={`/${brand.slug}`}>{brand.name}</Link> /{" "}
         <Link href={`/${brand.slug}?section=${series.sections.slug}`}>{series.sections.name}</Link> / {series.name} / {drink.name}

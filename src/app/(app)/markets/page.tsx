@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Shell } from "@/components/shell";
+import { BackLink } from "@/components/back-link";
 import { requireUser } from "@/lib/auth";
 import { getBrand, getMarkets } from "@/lib/queries/catalog";
 import { MarketsEditor } from "./markets-editor";
@@ -12,6 +13,7 @@ export default async function MarketsPage({ searchParams }: { searchParams: Prom
 
   return (
     <Shell brandSlug={brand.slug} tab="markets">
+      <BackLink href={`/${brand.slug}`} label={brand.name} />
       <div className="crumbs">
         <Link href={`/${brand.slug}`}>{brand.name}</Link> / 上市區域管理
       </div>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Shell } from "@/components/shell";
+import { BackLink } from "@/components/back-link";
 import { requireEditorPage } from "@/lib/auth";
 import { getBrand } from "@/lib/queries/catalog";
 import { getBrandSeriesOptions, getSeriesBrand } from "@/lib/queries/edit";
@@ -23,6 +24,7 @@ export default async function NewDrinkPage({
     const lines = await getBrandSeriesOptions(brand.id);
     return (
       <Shell brandSlug={brand.slug} tab="edit">
+        <BackLink href={`/edit/series/${series.id}`} label={series.name} />
         <div className="crumbs">
           <Link href={`/${brand.slug}`}>{brand.name}</Link> / <Link href={`/edit/series/${series.id}`}>{series.name}</Link> / 新增品項
         </div>
@@ -45,6 +47,7 @@ export default async function NewDrinkPage({
   const lines = await getBrandSeriesOptions(brand.id);
   return (
     <Shell brandSlug={brand.slug} tab="edit">
+      <BackLink href={`/${brand.slug}`} label={brand.name} />
       <div className="crumbs">
         <Link href={`/${brand.slug}`}>{brand.name}</Link> / 新增品項
       </div>

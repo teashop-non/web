@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Shell } from "@/components/shell";
+import { BackLink } from "@/components/back-link";
 import { requireEditorPage } from "@/lib/auth";
 import { getSeriesForEdit } from "@/lib/queries/edit";
 import { signMediaUrls } from "@/lib/storage.server";
@@ -16,6 +17,7 @@ export default async function EditSeriesPage({ params }: { params: Promise<{ id:
 
   return (
     <Shell brandSlug={brand.slug} tab="edit">
+      <BackLink href={`/${brand.slug}?section=${sections.find((s) => s.id === series.section_id)?.slug ?? ""}`} label="系列列表" />
       <div className="crumbs">
         <Link href={`/${brand.slug}`}>{brand.name}</Link>
         {section && <> / <Link href={`/${brand.slug}?section=${section.slug}`}>{section.name}</Link></>} / {series.name}
