@@ -4,7 +4,7 @@ import { getBrands } from "@/lib/queries/catalog";
 import { signOut } from "@/app/login/actions";
 import { BrandMemory } from "@/components/brand-memory";
 
-export type ShellTab = "products" | "launches" | "edit" | "ingredients";
+export type ShellTab = "products" | "launches" | "edit" | "ingredients" | "markets";
 
 /**
  * 全站外框: 上方導覽 + (選填) 左側欄。
@@ -49,11 +49,11 @@ export async function Shell({
         <div className="nav-right">
           {editor && (
             <>
-              <Link href={`/edit/drinks/new?brand=${brand.slug}`} className="nav-add-btn">
-                ＋ 新增品項
-              </Link>
               <Link href={`/edit/series/new?brand=${brand.slug}`} className="nav-add-btn">
                 ＋ 新增系列
+              </Link>
+              <Link href={`/edit/drinks/new?brand=${brand.slug}`} className="nav-add-btn">
+                ＋ 新增品項
               </Link>
             </>
           )}
@@ -67,7 +67,7 @@ export async function Shell({
                 {roleLabel}
               </div>
               <Link href={`/markets?brand=${brand.slug}`} className="nav-menu-link">
-                區域管理
+                上市區域管理
               </Link>
               <form action={signOut}>
                 <button type="submit">登出</button>

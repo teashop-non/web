@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorText } from "@/lib/form-error";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteRegionalRecipe, restoreRecipeVersion, saveRecipe } from "@/lib/actions/products";
@@ -9,6 +10,7 @@ import { useToast } from "@/components/toast";
 import type { Database } from "@/lib/database.types";
 import { ConfirmButton } from "@/components/confirm-button";
 import { flattenMarkets, marketOptionLabel, type Market } from "@/lib/markets";
+import { useUnsavedWarning } from "@/components/use-unsaved-warning";
 
 type Enums = Database["public"]["Enums"];
 type RecipeRow = Database["public"]["Tables"]["recipes"]["Row"];
@@ -129,7 +131,14 @@ export function RecipeEditor({
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   // 區域還沒有調整版 → 從標準版複製一份當起點
   const draft = drafts[key] ?? draftFrom(currentFor(cup, temp) ?? (mkt ? standard : undefined));
-  const update = (d: Draft) => setDrafts((all) => ({ ...all, [key]: d }));
+  // 有改過、還沒存的劑量表 (杯型|冰熱|區域)
+  const [dirtyKeys, setDirtyKeys] = useState<string[]>([]);
+  useUnsavedWarning(dirtyKeys.length > 0);
+  const markClean = (k: string) => setDirtyKeys((ks) => ks.filter((x) => x !== k));
+  const update = (d: Draft) => {
+    setDrafts((all) => ({ ...all, [key]: d }));
+    setDirtyKeys((ks) => (ks.includes(key) ? ks : [...ks, key]));
+  };
   const setRows = (rows: Row[]) => update({ ...draft, rows });
 
   const [ings, setIngs] = useState(library.ingredients);
@@ -228,8 +237,9 @@ export function RecipeEditor({
           note: row.note,
         })),
       });
-      if (!r.ok) return setError(r.fieldErrors ? `${r.error}：${Object.keys(r.fieldErrors).join("、")}` : r.error);
+      if (!r.ok) return setError(actionErrorText(r));
       setNewVersion(false);
+      markClean(key);
       toast.show("✓ 劑量表已儲存");
       router.refresh();
     });
@@ -245,6 +255,7 @@ export function RecipeEditor({
         const { [key]: _drop, ...rest } = all;
         return rest;
       });
+      markClean(key);
       toast.show(`✓ 已刪除${marketName(mkt)}的劑量調整，之後用標準版`);
       setMkt("");
       router.refresh();
@@ -259,6 +270,7 @@ export function RecipeEditor({
         const { [key]: _drop, ...rest } = all;
         return rest;
       });
+      markClean(key);
       toast.show("✓ 已改回舊版本");
       router.refresh();
     });
@@ -275,6 +287,21 @@ export function RecipeEditor({
     { id: "none", name: "未分類", items: visible.filter((i) => !i.category_id) },
   ].filter((g) => g.items.length > 0);
 
+  // 原料下拉選單 (依分類分組)，原料行、糖、茶葉共用
+  const groupedOptions = (
+    <>
+      {library.categories.map((c) => {
+        const items = ings.filter((i) => i.category_id === c.id);
+        return items.length ? (
+          <optgroup key={c.id} label={c.name}>
+            {items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+          </optgroup>
+        ) : null;
+      })}
+      {ings.filter((i) => !i.category_id).map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+    </>
+  );
+
   return (
     <div className="form-section" id="recipe">
       <div className="form-section-title">
@@ -283,6 +310,7 @@ export function RecipeEditor({
           {temp !== "any" && ` ${SERVE_TEMP[temp]}`}
           {mkt ? ` · ${marketName(mkt)}調整版` : markets.length ? " · 標準" : ""}
           {thisRecipe ? ` · 目前 v${thisRecipe.version}` : " · 尚未建立"}
+          {dirtyKeys.includes(key) && <span className="unsaved-hint" style={{ marginLeft: 8 }}>● 尚未儲存</span>}
         </span>
         <button className="btn primary sm" onClick={save} disabled={pending}>{pending ? "儲存中…" : "儲存劑量表"}</button>
       </div>
@@ -408,16 +436,7 @@ export function RecipeEditor({
           <div key={r.key} className={`recipe-grid recipe-row-item ${invalid && !r.ingredient_id ? "invalid" : ""}`}>
             <select value={r.ingredient_id} onChange={(e) => patchRow(r.key, { ingredient_id: e.target.value })} aria-label="原料">
               <option value="">— 選原料 —</option>
-              {groups.length === 0 && r.ingredient_id && <option value={r.ingredient_id}>{ingMap.get(r.ingredient_id)?.name}</option>}
-              {library.categories.map((c) => {
-                const items = ings.filter((i) => i.category_id === c.id);
-                return items.length ? (
-                  <optgroup key={c.id} label={c.name}>
-                    {items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
-                  </optgroup>
-                ) : null;
-              })}
-              {ings.filter((i) => !i.category_id).map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+              {groupedOptions}
             </select>
             <input inputMode="decimal" value={r.amount} onChange={(e) => patchRow(r.key, { amount: e.target.value })} placeholder="0" aria-label="份量" />
             <select value={r.unit} onChange={(e) => patchRow(r.key, { unit: e.target.value })} aria-label="單位">
@@ -448,7 +467,7 @@ export function RecipeEditor({
               <label className="form-label">用哪種糖</label>
               <select className="form-select" value={h.sugar_ingredient_id} onChange={setH("sugar_ingredient_id")}>
                 <option value="">—</option>
-                {ings.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+                {groupedOptions}
               </select>
             </div>
             <div className="form-group narrow">
@@ -479,7 +498,7 @@ export function RecipeEditor({
           <label className="form-label">茶葉</label>
           <select className="form-select" value={h.tea_ingredient_id} onChange={setH("tea_ingredient_id")}>
             <option value="">—</option>
-            {ings.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+            {groupedOptions}
           </select>
         </div>
         <div className="form-group narrow"><label className="form-label">茶葉 (g)</label><input className="form-input" inputMode="decimal" value={h.tea_grams} onChange={setH("tea_grams")} /></div>

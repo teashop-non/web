@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorText } from "@/lib/form-error";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteMarket, saveMarket } from "@/lib/actions/markets";
@@ -81,7 +82,7 @@ export function MarketsEditor({ brandId, markets, canEdit }: { brandId: string; 
         is_active: draft.is_active,
         note: draft.note,
       });
-      if (!r.ok) return setError(r.fieldErrors ? `${r.error}：${Object.values(r.fieldErrors).flat().join("、")}` : r.error);
+      if (!r.ok) return setError(actionErrorText(r));
       toast.show(draft.id ? "✓ 已儲存" : `✓ 已新增「${draft.name}」`);
       setDraft(null);
       router.refresh();

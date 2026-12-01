@@ -28,7 +28,7 @@ export function DrinkImageUpload({ drinkId, url }: { drinkId: string; url: strin
   }
 
   return (
-    <div className="form-section">
+    <div className="form-section" id="image">
       <div className="form-section-title">品項主圖</div>
       <div className="img-upload">
         {preview ? (

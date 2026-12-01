@@ -7,7 +7,7 @@ import { canEdit, getCurrentProfile } from "@/lib/auth";
 import { getBrandCatalog } from "@/lib/queries/catalog";
 import { signMediaUrls } from "@/lib/storage.server";
 import { flattenMarkets, marketOptionLabel, withAncestors } from "@/lib/markets";
-import { ORIGIN_TYPE, PRODUCT_STATUS, badgeClass, formatNum, placeholderClass } from "@/lib/labels";
+import { ORIGIN_TYPE, badgeClass, displayStatus, formatNum, placeholderClass } from "@/lib/labels";
 
 type SP = { section?: string; status?: string; market?: string };
 
@@ -31,8 +31,8 @@ export default async function CatalogPage({
     ...sec,
     series: sec.series.map((s) => {
       const launches = s.drinks.flatMap((d) => d.launches).filter((l) => l.status !== "cancelled");
-      // 已上市 = 狀態直接選「已上市」，或有品項的上市紀錄是「已上市」(手動選了已下架就以已下架為準)
-      const isLive = s.status === "live" || (s.status !== "archived" && launches.some((l) => l.status === "live"));
+      const st = displayStatus(s.status, launches);
+      const isLive = st.key === "live";
       const dates = launches.map((l) => l.launch_date).filter((d): d is string => Boolean(d)).sort();
       const sum = (days: number) =>
         launches.reduce((acc, l) => acc + (l.sales_stats.find((x) => x.period_days === days)?.cups ?? 0), 0);
@@ -40,8 +40,8 @@ export default async function CatalogPage({
         ...s,
         launches,
         isLive,
-        statusKey: isLive ? ("live" as const) : s.status,
-        statusLabel: isLive ? "已上市" : PRODUCT_STATUS[s.status],
+        statusKey: st.key,
+        statusLabel: st.label,
         // 上市區域 = 系列直接勾的 + 品項上市紀錄的
         marketIds: [...new Set([...s.series_markets.map((m) => m.market_id), ...launches.map((l) => l.market_id)])],
         time: dates[0] ? dates[0].slice(0, 7).replace("-", ".") : s.okr_year ? String(s.okr_year) : "—",
@@ -235,7 +235,7 @@ export default async function CatalogPage({
                     <div className="block-text">{s.common_notes || "—"}</div>
                   </div>
                   <div className="acc-detail-block">
-                    <div className="block-label">銷量（各市場合計）</div>
+                    <div className="block-label">銷量（各區域合計）</div>
                     <div className="block-text">
                       {s.cups30 || s.cups60 ? (
                         <>

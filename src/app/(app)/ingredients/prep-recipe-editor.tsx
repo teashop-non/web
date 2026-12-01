@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorText } from "@/lib/form-error";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { savePrepRecipe } from "@/lib/actions/ingredients";
@@ -79,7 +80,7 @@ export function PrepRecipeEditor({
         header: h,
         items: rows.map(({ ingredient_id, amount, unit, note }) => ({ ingredient_id, amount, unit, note })),
       });
-      if (!r.ok) return setError(r.fieldErrors ? `${r.error}：${Object.keys(r.fieldErrors).join("、")}` : r.error);
+      if (!r.ok) return setError(actionErrorText(r));
       toast.show("✓ 製作劑量表已儲存");
       router.push(closeHref);
       router.refresh();

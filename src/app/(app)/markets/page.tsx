@@ -12,10 +12,10 @@ export default async function MarketsPage({ searchParams }: { searchParams: Prom
   const markets = await getMarkets(brand.id);
 
   return (
-    <Shell brandSlug={brand.slug} tab="products">
+    <Shell brandSlug={brand.slug} tab="markets">
       <BackLink href={`/${brand.slug}`} label={brand.name} />
       <div className="crumbs">
-        <Link href={`/${brand.slug}`}>{brand.name}</Link> / 區域管理
+        <Link href={`/${brand.slug}`}>{brand.name}</Link> / 上市區域管理
       </div>
       <div className="page-head">
         <div>

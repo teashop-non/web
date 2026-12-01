@@ -14,7 +14,7 @@ export const LAUNCH_STATUS: Record<Enums["launch_status"], string> = {
   planning: "規劃中",
   live: "已上市",
   ended: "已結束",
-  cancelled: "取消",
+  cancelled: "已取消",
 };
 
 export const LAUNCH_KIND: Record<Enums["launch_kind"], string> = {
@@ -50,6 +50,20 @@ export const ASSET_KIND: Record<Enums["asset_kind"], string> = {
   social: "社群圖",
   other: "其他",
 };
+
+/**
+ * 系列 / 品項畫面上顯示的狀態 (全站統一用這個):
+ * 已下架 > 有任何一筆上市紀錄是「已上市」→ 已上市 > 自己填的狀態。
+ */
+export function displayStatus(
+  status: Enums["product_status"],
+  launches: { status: Enums["launch_status"] }[] = [],
+): { key: Enums["product_status"] | "live"; label: string } {
+  if (status === "archived") return { key: "archived", label: PRODUCT_STATUS.archived };
+  if (status === "live") return { key: "live", label: PRODUCT_STATUS.live };
+  if (launches.some((l) => l.status === "live")) return { key: "live", label: "已上市" };
+  return { key: status, label: PRODUCT_STATUS[status] };
+}
 
 /** 狀態 badge 的 css class */
 export function badgeClass(status: Enums["product_status"] | Enums["launch_status"] | "live"): string {
@@ -117,3 +131,6 @@ export const SERVING_MODE = {
   hq: "品牌總部建議選項",
 } as const;
 export type ServingMode = keyof typeof SERVING_MODE;
+
+/** 上市紀錄常用幣別 (可以自己輸入其他 3 碼代號) */
+export const CURRENCIES = ["TWD", "USD", "CAD", "SGD", "HKD", "THB", "MYR", "PHP", "IDR", "AUD", "MOP", "AED", "CNY", "RUB"] as const;
