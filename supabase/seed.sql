@@ -31,8 +31,8 @@ join (values
   ('sanqian', 'TW',        '台灣',   'Taiwan',        1),
   ('sanqian', 'NA',        '北美',   'North America', 2),
   ('sanqian', 'APAC',      '亞太',   'Asia Pacific',  3),
-  ('xiaopu',  'TW-DIRECT',    '台灣直營', 'Taiwan company-owned', 1),
-  ('xiaopu',  'TW-FRANCHISE', '台灣加盟', 'Taiwan franchise',     2)
+  ('xiaopu',  'TW-DIRECT',    '直營店', 'Company-owned stores', 1),
+  ('xiaopu',  'TW-FRANCHISE', '加盟店', 'Franchise stores',     2)
 ) as v(brand_slug, code, name, name_en, sort_order) on v.brand_slug = b.slug
 on conflict (brand_id, code) do nothing;
 

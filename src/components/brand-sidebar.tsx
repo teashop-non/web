@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { getBrands } from "@/lib/queries/catalog";
 
-export type SidebarSection = { slug: string; name: string; count: number };
+/** href 有值時直接用 (喫茶小舖的「直營店 / 加盟店」入口)，否則連到該分區 */
+export type SidebarSection = { slug: string; name: string; count: number; href?: string };
 
 /** 左側欄: 品牌切換 + 目前品牌的分區 (含系列數) */
 export async function BrandSidebar({
@@ -36,8 +37,8 @@ export async function BrandSidebar({
           <div className="sb-label">{current?.name}</div>
           {sections.map((s) => (
             <Link
-              key={s.slug}
-              href={`/${brandSlug}?section=${s.slug}`}
+              key={s.slug || "all"}
+              href={s.href ?? `/${brandSlug}?section=${s.slug}`}
               className={`sb-item ${s.slug === activeSection ? "active" : ""}`}
             >
               {s.name}
