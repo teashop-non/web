@@ -353,14 +353,14 @@ isOneToOne: false
                   ]
                 },"recipe_items": {
                   Row: {
-                    "amount": number | null,"id": string,"ingredient_id": string,"is_main": boolean,"note": string | null,"recipe_id": string,"sort_order": number,"step": string | null,"unit": string
+                    "amount": number | null,"id": string,"ingredient_id": string,"is_main": boolean,"note": string | null,"recipe_id": string,"sort_order": number,"step": string | null,"topping_amount": number | null,"unit": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount"?: number | null,"id"?: string,"ingredient_id": string,"is_main"?: boolean,"note"?: string | null,"recipe_id": string,"sort_order"?: number,"step"?: string | null,"unit": string
+                    "amount"?: number | null,"id"?: string,"ingredient_id": string,"is_main"?: boolean,"note"?: string | null,"recipe_id": string,"sort_order"?: number,"step"?: string | null,"topping_amount"?: number | null,"unit": string
                   }
                   Update: {
-                    "amount"?: number | null,"id"?: string,"ingredient_id"?: string,"is_main"?: boolean,"note"?: string | null,"recipe_id"?: string,"sort_order"?: number,"step"?: string | null,"unit"?: string
+                    "amount"?: number | null,"id"?: string,"ingredient_id"?: string,"is_main"?: boolean,"note"?: string | null,"recipe_id"?: string,"sort_order"?: number,"step"?: string | null,"topping_amount"?: number | null,"unit"?: string
                   }
                   Relationships: [
                     {
@@ -391,14 +391,14 @@ isOneToOne: false
                   ]
                 },"recipe_sweetness": {
                   Row: {
-                    "amount": number,"level_id": string,"recipe_id": string
+                    "amount": number | null,"level_id": string,"recipe_id": string,"sugar_key": string | null,"topping_amount": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"level_id": string,"recipe_id": string
+                    "amount"?: number | null,"level_id": string,"recipe_id": string,"sugar_key"?: string | null,"topping_amount"?: number | null
                   }
                   Update: {
-                    "amount"?: number,"level_id"?: string,"recipe_id"?: string
+                    "amount"?: number | null,"level_id"?: string,"recipe_id"?: string,"sugar_key"?: string | null,"topping_amount"?: number | null
                   }
                   Relationships: [
                     {
@@ -417,14 +417,14 @@ isOneToOne: false
                   ]
                 },"recipes": {
                   Row: {
-                    "brew_notes": string | null,"created_at": string,"created_by": string | null,"cup_size": Database["public"]['Enums']["cup_size"],"cup_volume_ml": number | null,"drink_id": string,"effective_date": string | null,"id": string,"is_current": boolean,"market_id": string | null,"notes": string | null,"steep_seconds": number | null,"sugar_ingredient_id": string | null,"sugar_unit": string,"tea_grams": number | null,"tea_ingredient_id": string | null,"temp": Database["public"]['Enums']["serve_temp"],"updated_at": string,"updated_by": string | null,"version": number,"water_ml": number | null,"water_temp_c": number | null
+                    "brew_notes": string | null,"created_at": string,"created_by": string | null,"cup_size": Database["public"]['Enums']["cup_size"],"cup_volume_ml": number | null,"drink_id": string,"effective_date": string | null,"id": string,"is_current": boolean,"market_id": string | null,"notes": string | null,"steep_seconds": number | null,"sugar_ingredient_id": string | null,"sugar_unit": string,"tea_grams": number | null,"tea_ingredient_id": string | null,"temp": Database["public"]['Enums']["serve_temp"],"topping_note": string | null,"updated_at": string,"updated_by": string | null,"version": number,"water_ml": number | null,"water_temp_c": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "brew_notes"?: string | null,"created_at"?: string,"created_by"?: string | null,"cup_size"?: Database["public"]['Enums']["cup_size"],"cup_volume_ml"?: number | null,"drink_id": string,"effective_date"?: string | null,"id"?: string,"is_current"?: boolean,"market_id"?: string | null,"notes"?: string | null,"steep_seconds"?: number | null,"sugar_ingredient_id"?: string | null,"sugar_unit"?: string,"tea_grams"?: number | null,"tea_ingredient_id"?: string | null,"temp"?: Database["public"]['Enums']["serve_temp"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"water_ml"?: number | null,"water_temp_c"?: number | null
+                    "brew_notes"?: string | null,"created_at"?: string,"created_by"?: string | null,"cup_size"?: Database["public"]['Enums']["cup_size"],"cup_volume_ml"?: number | null,"drink_id": string,"effective_date"?: string | null,"id"?: string,"is_current"?: boolean,"market_id"?: string | null,"notes"?: string | null,"steep_seconds"?: number | null,"sugar_ingredient_id"?: string | null,"sugar_unit"?: string,"tea_grams"?: number | null,"tea_ingredient_id"?: string | null,"temp"?: Database["public"]['Enums']["serve_temp"],"topping_note"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"water_ml"?: number | null,"water_temp_c"?: number | null
                   }
                   Update: {
-                    "brew_notes"?: string | null,"created_at"?: string,"created_by"?: string | null,"cup_size"?: Database["public"]['Enums']["cup_size"],"cup_volume_ml"?: number | null,"drink_id"?: string,"effective_date"?: string | null,"id"?: string,"is_current"?: boolean,"market_id"?: string | null,"notes"?: string | null,"steep_seconds"?: number | null,"sugar_ingredient_id"?: string | null,"sugar_unit"?: string,"tea_grams"?: number | null,"tea_ingredient_id"?: string | null,"temp"?: Database["public"]['Enums']["serve_temp"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"water_ml"?: number | null,"water_temp_c"?: number | null
+                    "brew_notes"?: string | null,"created_at"?: string,"created_by"?: string | null,"cup_size"?: Database["public"]['Enums']["cup_size"],"cup_volume_ml"?: number | null,"drink_id"?: string,"effective_date"?: string | null,"id"?: string,"is_current"?: boolean,"market_id"?: string | null,"notes"?: string | null,"steep_seconds"?: number | null,"sugar_ingredient_id"?: string | null,"sugar_unit"?: string,"tea_grams"?: number | null,"tea_ingredient_id"?: string | null,"temp"?: Database["public"]['Enums']["serve_temp"],"topping_note"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"water_ml"?: number | null,"water_temp_c"?: number | null
                   }
                   Relationships: [
                     {

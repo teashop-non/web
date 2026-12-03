@@ -17,7 +17,8 @@ type Enums = Database["public"]["Enums"];
 type RecipeRow = Database["public"]["Tables"]["recipes"]["Row"];
 type ItemRow = Database["public"]["Tables"]["recipe_items"]["Row"];
 
-export type EditorRecipe = RecipeRow & { recipe_items: ItemRow[]; recipe_sweetness: { level_id: string; amount: number }[] };
+export type EditorRecipe = RecipeRow & { recipe_items: ItemRow[]; recipe_sweetness: { level_id: string; amount: number | null; topping_amount: number | null; sugar_key: string | null }[];
+};
 export type Library = {
   categories: { id: string; name: string }[];
   ingredients: { id: string; name: string; category_id: string | null; default_unit: string | null; default_amount: number | null }[];
@@ -28,6 +29,8 @@ type Row = {
   key: string;
   ingredient_id: string;
   amount: string;
+  /** 加料版份量；空白 = 跟不加料一樣 */
+  topping_amount: string;
   unit: string;
   step: string;
   is_main: boolean;
@@ -45,8 +48,14 @@ type Header = {
   notes: string;
   sugar_ingredient_id: string;
   sugar_unit: string;
-  /** 甜度 id → 糖量；空白 = 不提供這個甜度 */
+  /** 加料說明；空白 = 沒有加料版 */
+  topping_note: string;
+  /** 甜度 id → 糖量；糖量和按鍵都空白 = 不提供這個甜度 */
   sweetness: Record<string, string>;
+  /** 甜度 id → 加料版糖量 */
+  sweetness_topping: Record<string, string>;
+  /** 甜度 id → 果糖機按鍵 (例如 0.7+0.2)，照原樣存文字 */
+  sugar_keys: Record<string, string>;
 };
 type Draft = { rows: Row[]; header: Header };
 
@@ -63,6 +72,7 @@ function draftFrom(r?: EditorRecipe): Draft {
         key: newKey(),
         ingredient_id: it.ingredient_id,
         amount: s(it.amount),
+        topping_amount: s(it.topping_amount),
         unit: it.unit,
         step: s(it.step),
         is_main: it.is_main,
@@ -80,7 +90,10 @@ function draftFrom(r?: EditorRecipe): Draft {
       notes: s(r?.notes),
       sugar_ingredient_id: s(r?.sugar_ingredient_id),
       sugar_unit: r?.sugar_unit ?? "g",
+      topping_note: s(r?.topping_note),
       sweetness: Object.fromEntries((r?.recipe_sweetness ?? []).map((sw) => [sw.level_id, s(sw.amount)])),
+      sweetness_topping: Object.fromEntries((r?.recipe_sweetness ?? []).map((sw) => [sw.level_id, s(sw.topping_amount)])),
+      sugar_keys: Object.fromEntries((r?.recipe_sweetness ?? []).map((sw) => [sw.level_id, s(sw.sugar_key)])),
     },
   };
 }
@@ -175,6 +188,7 @@ export function RecipeEditor({
       key: newKey(),
       ingredient_id: ingId,
       amount: s(ing?.default_amount),
+      topping_amount: "",
       unit: ing?.default_unit ?? library.units[0]?.code ?? "g",
       step: "",
       is_main: false,
@@ -237,15 +251,25 @@ export function RecipeEditor({
       temp: t as Enums["serve_temp"],
       market_id: m || null,
       new_version: asNewVersion,
-      header: {
-        ...d.header,
-        sweetness: levels
-          .filter((l) => (d.header.sweetness[l.id] ?? "").trim() !== "")
-          .map((l) => ({ level_id: l.id, amount: d.header.sweetness[l.id] })),
-      },
+      header: (() => {
+        const { sweetness, sweetness_topping, sugar_keys, ...rest } = d.header;
+        const v = (m: Record<string, string>, id: string) => (m[id] ?? "").trim();
+        return {
+          ...rest,
+          sweetness: levels
+            .filter((l) => v(sweetness, l.id) !== "" || v(sugar_keys, l.id) !== "")
+            .map((l) => ({
+              level_id: l.id,
+              amount: v(sweetness, l.id),
+              topping_amount: v(sweetness_topping, l.id),
+              sugar_key: v(sugar_keys, l.id),
+            })),
+        };
+      })(),
       items: d.rows.map((row) => ({
         ingredient_id: row.ingredient_id,
         amount: row.amount,
+        topping_amount: row.topping_amount,
         unit: row.unit,
         step: row.step,
         is_main: row.is_main,
@@ -468,6 +492,7 @@ export function RecipeEditor({
         <div className="recipe-grid recipe-col-heads">
           <span>原料</span>
           <span>份量</span>
+          <span className="hide-sm" title="加料時的份量；空白 = 跟不加料一樣">加料版</span>
           <span>單位</span>
           <span className="hide-sm">步驟</span>
           <span className="hide-sm">備註</span>
@@ -482,6 +507,7 @@ export function RecipeEditor({
               {groupedOptions}
             </select>
             <input inputMode="decimal" value={r.amount} onChange={(e) => patchRow(r.key, { amount: e.target.value })} placeholder="0" aria-label="份量" />
+            <input className="hide-sm" inputMode="decimal" value={r.topping_amount} onChange={(e) => patchRow(r.key, { topping_amount: e.target.value })} placeholder="同左" aria-label="加料版份量" />
             <select value={r.unit} onChange={(e) => patchRow(r.key, { unit: e.target.value })} aria-label="單位">
               {library.units.map((u) => <option key={u.code} value={u.code}>{u.label}</option>)}
             </select>
@@ -494,7 +520,7 @@ export function RecipeEditor({
         <button
           type="button"
           className="recipe-add-row"
-          onClick={() => setRows([...draft.rows, { key: newKey(), ingredient_id: "", amount: "", unit: library.units[0]?.code ?? "g", step: "", is_main: false, note: "" }])}
+          onClick={() => setRows([...draft.rows, { key: newKey(), ingredient_id: "", amount: "", topping_amount: "", unit: library.units[0]?.code ?? "g", step: "", is_main: false, note: "" }])}
         >
           ＋ 新增原料
         </button>
@@ -519,19 +545,46 @@ export function RecipeEditor({
                 {library.units.map((u) => <option key={u.code} value={u.code}>{u.label}</option>)}
               </select>
             </div>
-            {levels.map((l) => (
-              <div key={l.id} className="form-group narrow">
-                <label className="form-label">{l.name}</label>
-                <input
-                  className="form-input"
-                  inputMode="decimal"
-                  value={h.sweetness[l.id] ?? ""}
-                  onChange={(e) => update({ ...draft, header: { ...h, sweetness: { ...h.sweetness, [l.id]: e.target.value } } })}
-                />
-              </div>
-            ))}
           </div>
-          <p className="form-hint" style={{ marginBottom: 10 }}>每個甜度填一個糖量；不加糖填 0；空白 = 這杯不提供這個甜度。</p>
+          <div className="table-wrap" style={{ marginBottom: 6 }}>
+            <table className="data sweet-grid">
+              <thead>
+                <tr>
+                  <th />
+                  {levels.map((l) => <th key={l.id}>{l.name}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {(
+                  [
+                    ["sweetness", "糖量", "decimal"],
+                    ["sweetness_topping", "加料版糖量", "decimal"],
+                    ["sugar_keys", "果糖機按鍵", "text"],
+                  ] as const
+                ).map(([field, label, mode]) => (
+                  <tr key={field}>
+                    <th scope="row">{label}</th>
+                    {levels.map((l) => (
+                      <td key={l.id}>
+                        <input
+                          className="form-input"
+                          inputMode={mode}
+                          aria-label={`${l.name} ${label}`}
+                          placeholder={field === "sugar_keys" ? "例如 0.7+0.2" : ""}
+                          value={h[field][l.id] ?? ""}
+                          onChange={(e) => update({ ...draft, header: { ...h, [field]: { ...h[field], [l.id]: e.target.value } } })}
+                        />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="form-hint" style={{ marginBottom: 10 }}>
+            每個甜度填糖量；不加糖填 0。用果糖機的品項填按鍵（照機器上的寫法，例如 0.7+0.2 或 1-1+），按鍵不是實際重量，不用換算。
+            糖量和按鍵都空白 = 這杯不提供這個甜度。加料版糖量空白 = 跟不加料一樣。
+          </p>
         </>
       )}
 
@@ -553,6 +606,12 @@ export function RecipeEditor({
         <div className="form-group"><label className="form-label">淬茶備註</label><input className="form-input" value={h.brew_notes} onChange={setH("brew_notes")} placeholder="例如：每 10 分鐘攪拌一次" /></div>
         <div className="form-group narrow"><label className="form-label">杯容量 (ml)</label><input className="form-input" inputMode="numeric" value={h.cup_volume_ml} onChange={setH("cup_volume_ml")} /></div>
         <div className="form-group narrow" style={{ flex: "0 0 160px" }}><label className="form-label">生效日</label><input className="form-input" type="date" value={h.effective_date} onChange={setH("effective_date")} /></div>
+      </div>
+      <div className="form-row">
+        <div className="form-group">
+          <label className="form-label">加料說明</label>
+          <input className="form-input" value={h.topping_note} onChange={setH("topping_note")} placeholder="例如：加料秤 125g：珍珠 / 椰果 / 纖果。空白 = 沒有加料版" />
+        </div>
       </div>
       <div className="form-row">
         <div className="form-group"><label className="form-label">劑量表備註</label><textarea className="form-textarea" value={h.notes} onChange={setH("notes")} /></div>

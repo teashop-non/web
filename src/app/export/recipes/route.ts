@@ -19,12 +19,12 @@ export async function GET(req: Request) {
   let q = supabase
     .from("recipes")
     .select(
-      `id, cup_size, temp, version, effective_date, cup_volume_ml, tea_grams, water_ml, water_temp_c, steep_seconds, brew_notes, notes, sugar_unit,
+      `id, cup_size, temp, version, effective_date, cup_volume_ml, tea_grams, water_ml, water_temp_c, steep_seconds, brew_notes, notes, topping_note, sugar_unit,
        tea:ingredients!recipes_tea_ingredient_id_fkey ( name ),
        sugar:ingredients!recipes_sugar_ingredient_id_fkey ( name ),
        region:markets!recipes_market_id_fkey ( name ),
-       recipe_sweetness ( level_id, amount ),
-       recipe_items ( sort_order, amount, step, note, is_main, ingredients ( name, code ), units ( label ) ),
+       recipe_sweetness ( level_id, amount, topping_amount, sugar_key ),
+       recipe_items ( sort_order, amount, topping_amount, step, note, is_main, ingredients ( name, code ), units ( label ) ),
        drinks!inner ( id, name, code, series!inner ( name, sections!inner ( name, brand_id ) ) )`,
     )
     .eq("is_current", true);
@@ -66,11 +66,23 @@ export async function GET(req: Request) {
       r.sugar?.name ?? "",
       levels
         .filter((l) => r.recipe_sweetness.some((s) => s.level_id === l.id))
-        .map((l) => `${l.name} ${r.recipe_sweetness.find((s) => s.level_id === l.id)?.amount}${r.sugar_unit ?? ""}`)
+        .map((l) => {
+          const sw = r.recipe_sweetness.find((s) => s.level_id === l.id)!;
+          return [
+            l.name,
+            sw.amount !== null ? `${sw.amount}${r.sugar_unit ?? ""}` : "",
+            sw.sugar_key ? `按鍵 ${sw.sugar_key}` : "",
+          ].filter(Boolean).join(" ");
+        })
         .join(" / "),
+      levels
+        .filter((l) => r.recipe_sweetness.some((s) => s.level_id === l.id && s.topping_amount !== null))
+        .map((l) => `${l.name} ${r.recipe_sweetness.find((s) => s.level_id === l.id)?.topping_amount}${r.sugar_unit ?? ""}`)
+        .join(" / "),
+      r.topping_note,
     ];
     const items = [...r.recipe_items].sort((a, b) => a.sort_order - b.sort_order);
-    if (items.length === 0) rows.push([...head, "", "", "", "", "", "", "", ...brew, r.notes]);
+    if (items.length === 0) rows.push([...head, "", "", "", "", "", "", "", "", ...brew, r.notes]);
     items.forEach((it, i) =>
       rows.push([
         ...head,
@@ -78,6 +90,7 @@ export async function GET(req: Request) {
         it.ingredients.name,
         it.ingredients.code,
         it.amount,
+        it.topping_amount,
         it.units.label,
         it.step,
         [it.is_main ? "主要" : "", it.note ?? ""].filter(Boolean).join(" · "),
@@ -89,7 +102,7 @@ export async function GET(req: Request) {
   }
 
   const csv = toCsv(
-    ["分區", "系列", "品項", "研發編號", "杯型", "冰熱", "區域", "版本", "生效日", "#", "原料", "原料編號", "份量", "單位", "步驟", "備註", "茶葉", "茶葉 g", "水 ml", "水溫 °C", "浸泡秒", "糖", "糖量 (依甜度)", "劑量表備註"],
+    ["分區", "系列", "品項", "研發編號", "杯型", "冰熱", "區域", "版本", "生效日", "#", "原料", "原料編號", "份量", "加料版份量", "單位", "步驟", "備註", "茶葉", "茶葉 g", "水 ml", "水溫 °C", "浸泡秒", "糖", "糖量 (依甜度)", "加料版糖量", "加料說明", "劑量表備註"],
     rows,
   );
   const name = drinkId ? (sorted[0]?.drinks.name ?? "品項") : brand.name;
