@@ -168,7 +168,7 @@ export default async function DrinkPage({ params }: { params: Promise<{ id: stri
             </span>
             {pastRecipes.some((p) => p.cup_size === r.cup_size && p.temp === r.temp && p.market_id === r.market_id) && <span className="muted">有舊版本</span>}
           </div>
-          {(r.tea_grams || r.water_ml || r.water_temp_c || r.steep_seconds) && (
+          {(r.tea || r.tea_grams || r.water_ml || r.water_temp_c || r.steep_seconds || r.brew_notes) && (
             <div className="brew">
               <span>淬茶：<b>{r.tea?.name ?? "—"}</b></span>
               <span>茶葉 <b>{r.tea_grams ?? "—"}</b> g</span>
