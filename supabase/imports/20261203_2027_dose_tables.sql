@@ -4,7 +4,7 @@
 --   內容：新原料、系列 (沒有就新增)、品項、劑量表 (含甜度、加料版、果糖機按鍵)、門店半成品製作劑量表
 --   第 2 版 (2026-12-03)：依 Non 回覆修正
 --     ・劑量表加正式欄位：加料版糖量 / 份量 / 加料說明、果糖機按鍵 (最上面「0. 資料庫欄位」那段)
---     ・小舖甜度照果糖機按鍵原樣存 (0.7+0.2 不換算)，全小舖單位 oz
+--     ・小舖甜度照果糖機按鍵原樣存 (0.7+0.2 不換算)，不顯示單位
 --     ・全小舖草莓編號改 RD-261130-A-0007 ~ 0012
 --     ・RD-261130-B-0005 舊劑量表直接刪除
 --     ・新版茶包：茉莉綠茶（新版）A-O-T-0013、文山青茶（4號）A-O-T-0014 (和使用中的舊茶分開)
@@ -770,7 +770,7 @@ select pg_temp.put_recipe('RD-261127-A-0003', '冰淇淋蘋果青（新民權）
 -- RD-261127-A-0004 蘋果青茶
 select pg_temp.drink('xiaopu', 'main', '蘋果青', 'RD-261127-A-0004', '蘋果青茶', 4, '不可加料。全小舖版');
 select pg_temp.put_recipe('RD-261127-A-0004', '蘋果青茶', 'xiaopu', 'L', 'ice',
-  '{"tea": "文山青茶（4號）", "tea_grams": null, "brew_notes": null, "notes": "攪拌杯：下果漿→果丁→下糖→下冰→下茶→攪拌\n冰線：L杯", "sugar": "果糖", "sugar_unit": "oz", "topping_note": null, "sweetness": {"全糖": {"amount": null, "topping_amount": null, "sugar_key": "0.7+0.2"}, "7分": {"amount": null, "topping_amount": null, "sugar_key": "0.7"}, "5分": {"amount": null, "topping_amount": null, "sugar_key": "0.5"}, "3分": {"amount": null, "topping_amount": null, "sugar_key": "0.3"}, "1分": {"amount": null, "topping_amount": null, "sugar_key": "0.1"}}, "cup_volume_ml": null}'::jsonb,
+  '{"tea": "文山青茶（4號）", "tea_grams": null, "brew_notes": null, "notes": "攪拌杯：下果漿→果丁→下糖→下冰→下茶→攪拌\n冰線：L杯", "sugar": "果糖", "sugar_unit": "g", "topping_note": null, "sweetness": {"全糖": {"amount": null, "topping_amount": null, "sugar_key": "0.7+0.2"}, "7分": {"amount": null, "topping_amount": null, "sugar_key": "0.7"}, "5分": {"amount": null, "topping_amount": null, "sugar_key": "0.5"}, "3分": {"amount": null, "topping_amount": null, "sugar_key": "0.3"}, "1分": {"amount": null, "topping_amount": null, "sugar_key": "0.1"}}, "cup_volume_ml": null}'::jsonb,
   '[{"name": "蘋果醬", "amount": 40, "topping_amount": null, "unit": "g", "note": null, "is_main": true}, {"name": "蘋果丁", "amount": 50, "topping_amount": null, "unit": "g", "note": null, "is_main": true}]'::jsonb);
 
 -- RD-261127-A-0005 蜂蜜蘋果青
@@ -782,7 +782,7 @@ select pg_temp.put_recipe('RD-261127-A-0005', '蜂蜜蘋果青', 'xiaopu', 'L', 
 -- RD-261127-A-0006 冰淇淋蘋果青
 select pg_temp.drink('xiaopu', 'main', '蘋果青', 'RD-261127-A-0006', '冰淇淋蘋果青', 6, '不可加料。全小舖版');
 select pg_temp.put_recipe('RD-261127-A-0006', '冰淇淋蘋果青', 'xiaopu', 'L', 'ice',
-  '{"tea": "文山青茶（4號）", "tea_grams": null, "brew_notes": "青茶：正常 250／少冰 300／微冰 350cc", "notes": "正常～微冰（大量杯）：青茶→下糖→攪勻→加冰至500→攪勻→倒入冰淇淋杯→封杯\n去冰（攪拌杯）：下糖→加冰至400線→青茶至600線→蓋上手搖4~5下→濾冰倒入冰淇淋杯→封杯\n冰線：奶蓋系列", "sugar": "果糖", "sugar_unit": "oz", "topping_note": null, "sweetness": {"全糖": {"amount": null, "topping_amount": null, "sugar_key": "0.4+0.2"}, "7分": {"amount": null, "topping_amount": null, "sugar_key": "0.4"}, "5分": {"amount": null, "topping_amount": null, "sugar_key": "0.3"}, "3分": {"amount": null, "topping_amount": null, "sugar_key": "0.2"}, "1分": {"amount": null, "topping_amount": null, "sugar_key": "0.1"}}, "cup_volume_ml": null}'::jsonb,
+  '{"tea": "文山青茶（4號）", "tea_grams": null, "brew_notes": "青茶：正常 250／少冰 300／微冰 350cc", "notes": "正常～微冰（大量杯）：青茶→下糖→攪勻→加冰至500→攪勻→倒入冰淇淋杯→封杯\n去冰（攪拌杯）：下糖→加冰至400線→青茶至600線→蓋上手搖4~5下→濾冰倒入冰淇淋杯→封杯\n冰線：奶蓋系列", "sugar": "果糖", "sugar_unit": "g", "topping_note": null, "sweetness": {"全糖": {"amount": null, "topping_amount": null, "sugar_key": "0.4+0.2"}, "7分": {"amount": null, "topping_amount": null, "sugar_key": "0.4"}, "5分": {"amount": null, "topping_amount": null, "sugar_key": "0.3"}, "3分": {"amount": null, "topping_amount": null, "sugar_key": "0.2"}, "1分": {"amount": null, "topping_amount": null, "sugar_key": "0.1"}}, "cup_volume_ml": null}'::jsonb,
   '[{"name": "冰淇淋", "amount": 100, "topping_amount": null, "unit": "g", "note": "先裝杯", "is_main": true}, {"name": "蘋果丁", "amount": 50, "topping_amount": null, "unit": "g", "note": null, "is_main": true}, {"name": "蘋果醬", "amount": 30, "topping_amount": null, "unit": "g", "note": null, "is_main": true}]'::jsonb);
 
 -- RD-261130-A-0001 草莓桂花烏龍（新民權）
@@ -821,16 +821,16 @@ select pg_temp.put_recipe('RD-261130-A-0006', '草莓優酪（新民權）', 'xi
 -- RD-261130-A-0007 草莓桂花烏龍
 select pg_temp.drink('xiaopu', 'main', '草莓', 'RD-261130-A-0007', '草莓桂花烏龍', 6, '全小舖版。M 杯原表另有研發編號 RD-261130-A-0008，合併在同一個品項');
 select pg_temp.put_recipe('RD-261130-A-0007', '草莓桂花烏龍', 'xiaopu', 'L', 'ice',
-  '{"tea": "桂花烏龍", "tea_grams": null, "brew_notes": null, "notes": "1.拿攪拌杯→下糖→下草莓醬→下冰→下茶→上攪拌機。\n[冰量請參考茶冰線表:L杯]", "sugar": "果糖", "sugar_unit": "oz", "topping_note": null, "sweetness": {"全糖": {"amount": null, "topping_amount": null, "sugar_key": "0.4+0.2"}, "7分": {"amount": null, "topping_amount": null, "sugar_key": "0.4"}, "5分": {"amount": null, "topping_amount": null, "sugar_key": "0.3"}, "3分": {"amount": null, "topping_amount": null, "sugar_key": "0.2"}, "1分": {"amount": null, "topping_amount": null, "sugar_key": "0.1"}}, "cup_volume_ml": null}'::jsonb,
+  '{"tea": "桂花烏龍", "tea_grams": null, "brew_notes": null, "notes": "1.拿攪拌杯→下糖→下草莓醬→下冰→下茶→上攪拌機。\n[冰量請參考茶冰線表:L杯]", "sugar": "果糖", "sugar_unit": "g", "topping_note": null, "sweetness": {"全糖": {"amount": null, "topping_amount": null, "sugar_key": "0.4+0.2"}, "7分": {"amount": null, "topping_amount": null, "sugar_key": "0.4"}, "5分": {"amount": null, "topping_amount": null, "sugar_key": "0.3"}, "3分": {"amount": null, "topping_amount": null, "sugar_key": "0.2"}, "1分": {"amount": null, "topping_amount": null, "sugar_key": "0.1"}}, "cup_volume_ml": null}'::jsonb,
   '[{"name": "草莓果醬", "amount": 175, "topping_amount": null, "unit": "ml", "note": "草莓醬", "is_main": true}]'::jsonb);
 select pg_temp.put_recipe('RD-261130-A-0007', '草莓桂花烏龍', 'xiaopu', 'M', 'ice',
-  '{"tea": "桂花烏龍", "tea_grams": null, "brew_notes": null, "notes": "1.拿攪拌杯→下糖→下草莓醬→下冰→下茶→上攪拌機。\n[冰量請參考茶冰線表:L杯]", "sugar": "果糖", "sugar_unit": "oz", "topping_note": null, "sweetness": {"全糖": {"amount": null, "topping_amount": null, "sugar_key": "0.4"}, "7分": {"amount": null, "topping_amount": null, "sugar_key": "0.3"}, "5分": {"amount": null, "topping_amount": null, "sugar_key": "0.2"}, "3分": {"amount": null, "topping_amount": null, "sugar_key": "0.1"}, "1分": {"amount": null, "topping_amount": null, "sugar_key": "0.1"}}, "cup_volume_ml": null}'::jsonb,
+  '{"tea": "桂花烏龍", "tea_grams": null, "brew_notes": null, "notes": "1.拿攪拌杯→下糖→下草莓醬→下冰→下茶→上攪拌機。\n[冰量請參考茶冰線表:L杯]", "sugar": "果糖", "sugar_unit": "g", "topping_note": null, "sweetness": {"全糖": {"amount": null, "topping_amount": null, "sugar_key": "0.4"}, "7分": {"amount": null, "topping_amount": null, "sugar_key": "0.3"}, "5分": {"amount": null, "topping_amount": null, "sugar_key": "0.2"}, "3分": {"amount": null, "topping_amount": null, "sugar_key": "0.1"}, "1分": {"amount": null, "topping_amount": null, "sugar_key": "0.1"}}, "cup_volume_ml": null}'::jsonb,
   '[{"name": "草莓果醬", "amount": 175, "topping_amount": null, "unit": "ml", "note": "草莓醬", "is_main": true}]'::jsonb);
 
 -- RD-261130-A-0009 草莓鮮奶茶
 select pg_temp.drink('xiaopu', 'main', '草莓', 'RD-261130-A-0009', '草莓鮮奶茶', 7, '全小舖版');
 select pg_temp.put_recipe('RD-261130-A-0009', '草莓鮮奶茶', 'xiaopu', 'M', 'ice',
-  '{"tea": "茉莉綠茶（新版）", "tea_grams": null, "brew_notes": null, "notes": "1.量杯量牛奶，倒入杯中。\n2.拿攪拌杯→下糖→下冰→下草莓醬→下茶→上攪拌機→裝杯。\n[冰量請參考茶冰線表:L杯+料]\n\n四個數字依原表 (75 100 125 125) 照抄，推測是 正常／少／微／去冰；去冰：加 4~7 顆冰塊，茶加滿", "sugar": "果糖", "sugar_unit": "oz", "topping_note": null, "sweetness": {"全糖": {"amount": null, "topping_amount": null, "sugar_key": "0.4+0.2"}, "7分": {"amount": null, "topping_amount": null, "sugar_key": "0.4"}, "5分": {"amount": null, "topping_amount": null, "sugar_key": "0.3"}, "3分": {"amount": null, "topping_amount": null, "sugar_key": "0.2"}, "1分": {"amount": null, "topping_amount": null, "sugar_key": "0.1"}}, "cup_volume_ml": null}'::jsonb,
+  '{"tea": "茉莉綠茶（新版）", "tea_grams": null, "brew_notes": null, "notes": "1.量杯量牛奶，倒入杯中。\n2.拿攪拌杯→下糖→下冰→下草莓醬→下茶→上攪拌機→裝杯。\n[冰量請參考茶冰線表:L杯+料]\n\n四個數字依原表 (75 100 125 125) 照抄，推測是 正常／少／微／去冰；去冰：加 4~7 顆冰塊，茶加滿", "sugar": "果糖", "sugar_unit": "g", "topping_note": null, "sweetness": {"全糖": {"amount": null, "topping_amount": null, "sugar_key": "0.4+0.2"}, "7分": {"amount": null, "topping_amount": null, "sugar_key": "0.4"}, "5分": {"amount": null, "topping_amount": null, "sugar_key": "0.3"}, "3分": {"amount": null, "topping_amount": null, "sugar_key": "0.2"}, "1分": {"amount": null, "topping_amount": null, "sugar_key": "0.1"}}, "cup_volume_ml": null}'::jsonb,
   '[{"name": "鮮奶", "amount": 75, "topping_amount": null, "unit": "ml", "note": "75／100／125／125", "is_main": true}, {"name": "茉莉綠茶（新版）", "amount": 50, "topping_amount": null, "unit": "ml", "note": "綠茶 50／75／100／100", "is_main": true}, {"name": "草莓果醬", "amount": 75, "topping_amount": null, "unit": "ml", "note": "草莓醬 75／100／125／125", "is_main": true}]'::jsonb);
 
 -- RD-261130-A-0010 草莓優酪茶

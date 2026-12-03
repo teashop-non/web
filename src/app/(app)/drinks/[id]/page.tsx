@@ -189,7 +189,7 @@ export default async function DrinkPage({ params }: { params: Promise<{ id: stri
                     <span key={l.id}>
                       {l.name}
                       {sw.amount !== null && <> <b>{sw.amount}</b> {r.sugar_unit}</>}
-                      {sw.sugar_key && <> 按鍵 <b>{sw.sugar_key}</b>{sw.amount === null && r.sugar_unit !== "g" && ` ${r.sugar_unit}`}</>}
+                      {sw.sugar_key && <> 按鍵 <b>{sw.sugar_key}</b></>}
                       {sw.topping_amount !== null && <span className="muted">（加料 {sw.topping_amount}）</span>}
                     </span>
                   );
