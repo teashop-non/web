@@ -107,6 +107,8 @@ export type DrinkInput = z.input<typeof drinkSchema>;
 export const recipeItemSchema = z.object({
   ingredient_id: id,
   amount: optNum,
+  /** 加料版份量；空 = 跟不加料一樣 */
+  topping_amount: optNum,
   unit: z.string().min(1, "請選單位"),
   step: optText,
   is_main: z.boolean().default(false),
@@ -132,10 +134,23 @@ export const recipeSchema = z.object({
       steep_seconds: optNum,
       brew_notes: optText,
       notes: optText,
+      /** 加料說明；空 = 沒有加料版 */
+      topping_note: optText,
       sugar_ingredient_id: optId,
       sugar_unit: z.string().min(1).default("g"),
+      /** 每個甜度：糖量 (克數 / 容量) 或果糖機按鍵 (例如 0.7+0.2)，至少填一個；加料版糖量可空白 */
       sweetness: z
-        .array(z.object({ level_id: id, amount: z.coerce.number().min(0, "糖量不能是負數") }))
+        .array(
+          z
+            .object({
+              level_id: id,
+              amount: optNum,
+              topping_amount: optNum,
+              sugar_key: optText,
+            })
+            .refine((s) => s.amount !== null || s.sugar_key !== null, { message: "糖量或果糖機按鍵至少填一個" })
+            .refine((s) => (s.amount ?? 0) >= 0 && (s.topping_amount ?? 0) >= 0, { message: "糖量不能是負數" }),
+        )
         .max(20)
         .default([]),
     })
@@ -149,6 +164,7 @@ export const recipeSchema = z.object({
       steep_seconds: null,
       brew_notes: null,
       notes: null,
+      topping_note: null,
       sugar_ingredient_id: null,
       sugar_unit: "g",
       sweetness: [],

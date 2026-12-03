@@ -122,7 +122,7 @@ const fetchDrinkDetail = cachedQuery("drink-detail", async (supabase, drinkId: s
            tea:ingredients!recipes_tea_ingredient_id_fkey ( id, name ),
            sugar:ingredients!recipes_sugar_ingredient_id_fkey ( id, name ),
            region:markets!recipes_market_id_fkey ( id, name ),
-           recipe_sweetness ( level_id, amount ),
+           recipe_sweetness ( level_id, amount, topping_amount, sugar_key ),
            recipe_items ( *, ingredients ( id, name, category_id ), units ( code, label ) )
          ),
          launches ( *, markets ( id, code, name ), sales_stats ( * ) ),
