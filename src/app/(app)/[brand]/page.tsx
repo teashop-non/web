@@ -76,17 +76,17 @@ export default async function CatalogPage({
   const section = enriched.find((s) => s.slug === sp.section) ?? enriched[0];
   const statusFilter = sp.status === "dev" || sp.status === "live" || sp.status === "archived" ? sp.status : "all";
   const filterMarket = sp.market ? markets.find((m) => m.code === sp.market) : undefined;
-  const filterUp = filterMarket ? withAncestors(markets, [filterMarket.id]) : new Set<string>();
+  type Row = (typeof enriched)[number]["series"][number];
+  // 系列勾的區域在篩選區域底下，或系列勾的是篩選區域的上層 (例如勾「整個亞太」、篩新加坡)
+  const inMarket = (s: Row, m: (typeof markets)[number]) => {
+    const up = withAncestors(markets, [m.id]);
+    return s.marketScope.has(m.id) || s.marketIds.some((id) => up.has(id));
+  };
   const rows = (section?.series ?? []).filter((s) => {
     if (statusFilter === "dev" && s.statusKey !== "developing") return false;
     if (statusFilter === "live" && !s.isLive) return false;
     if (statusFilter === "archived" && s.statusKey !== "archived") return false;
-    if (filterMarket) {
-      // 系列勾的區域在篩選區域底下，或系列勾的是篩選區域的上層 (例如勾「整個亞太」、篩新加坡)
-      const below = s.marketScope.has(filterMarket.id);
-      const above = s.marketIds.some((id) => filterUp.has(id));
-      if (!below && !above) return false;
-    }
+    if (filterMarket && !inMarket(s, filterMarket)) return false;
     return true;
   });
 
@@ -103,11 +103,34 @@ export default async function CatalogPage({
 
   const sidebarSections = enriched.map((s) => ({ slug: s.slug, name: s.name, count: s.series.length }));
 
+  // 只有一個分區的品牌 (喫茶小舖)：左側改成「全部 + 最上層上市區域」(直營店 / 加盟店)。
+  // 資料共用一份，依系列勾的上市區域顯示；兩邊都賣的系列兩邊都看得到。
+  const channelMode = enriched.length === 1;
+  const channels = channelMode
+    ? flattenMarkets(markets)
+        .filter((m) => m.depth === 0 && m.is_active !== false)
+        .map((m) => ({ code: m.code, name: m.name, count: enriched[0].series.filter((s) => inMarket(s, m)).length }))
+    : [];
+  const pageTitle = channelMode && filterMarket ? filterMarket.name : section?.name ?? brand.name;
+
   return (
     <Shell
       brandSlug={brand.slug}
       tab="products"
-      sidebar={<BrandSidebar brandSlug={brand.slug} sections={sidebarSections} activeSection={section?.slug} />}
+      sidebar={
+        channelMode ? (
+          <BrandSidebar
+            brandSlug={brand.slug}
+            sections={[
+              { slug: "", name: "全部", count: enriched[0].series.length, href: qs({ market: "" }) },
+              ...channels.map((c) => ({ slug: c.code, name: c.name, count: c.count, href: qs({ market: c.code }) })),
+            ]}
+            activeSection={filterMarket?.code ?? ""}
+          />
+        ) : (
+          <BrandSidebar brandSlug={brand.slug} sections={sidebarSections} activeSection={section?.slug} />
+        )
+      }
     >
       <div className="kpi-strip">
         <div className="kpi-card hl">
@@ -134,16 +157,29 @@ export default async function CatalogPage({
 
       {/* 手機版: 分區用橫向按鈕 */}
       <div className="mobile-sections">
-        {enriched.map((s) => (
-          <Link key={s.slug} href={qs({ section: s.slug })} className={`filter-pill ${s.slug === section?.slug ? "on" : ""}`}>
-            {s.name} {s.series.length}
-          </Link>
-        ))}
+        {channelMode ? (
+          <>
+            <Link href={qs({ market: "" })} className={`filter-pill ${!filterMarket ? "on" : ""}`}>
+              全部 {enriched[0].series.length}
+            </Link>
+            {channels.map((c) => (
+              <Link key={c.code} href={qs({ market: c.code })} className={`filter-pill ${c.code === filterMarket?.code ? "on" : ""}`}>
+                {c.name} {c.count}
+              </Link>
+            ))}
+          </>
+        ) : (
+          enriched.map((s) => (
+            <Link key={s.slug} href={qs({ section: s.slug })} className={`filter-pill ${s.slug === section?.slug ? "on" : ""}`}>
+              {s.name} {s.series.length}
+            </Link>
+          ))
+        )}
       </div>
 
       <div className="page-head">
         <div>
-          <div className="page-title">{section?.name ?? brand.name}</div>
+          <div className="page-title">{pageTitle}</div>
           <div className="page-sub">{brand.name} · 點一個系列展開看品項細節</div>
         </div>
         <div className="filter-row">
