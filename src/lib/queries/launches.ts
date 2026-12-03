@@ -80,3 +80,16 @@ export function groupByMonth(rows: LaunchRow[]) {
   }
   return [...groups].map(([month, items]) => ({ month, items }));
 }
+
+/** 系列在各上市區域的檔期 (series_markets 有填開始或結束日的)，上市排程頁的時程表用 */
+export const getSeriesWindows = cachedQuery("series-windows", async (supabase, brandId: string) => {
+  const { data, error } = await supabase
+    .from("series_markets")
+    .select("market_id, start_date, end_date, note, series!inner ( id, name, theme_tag, sections!inner ( brand_id, name ) )")
+    .eq("series.sections.brand_id", brandId)
+    .or("start_date.not.is.null,end_date.not.is.null")
+    .order("start_date", { ascending: true, nullsFirst: true });
+  if (error) throw error;
+  return data;
+});
+export type SeriesWindow = Awaited<ReturnType<typeof getSeriesWindows>>[number];

@@ -4,15 +4,15 @@ import { Shell } from "@/components/shell";
 import { BrandSidebar } from "@/components/brand-sidebar";
 import { canEdit, getCurrentProfile } from "@/lib/auth";
 import { getBrand, getMarkets } from "@/lib/queries/catalog";
-import { getLaunchSchedule, groupByMonth, monthlyCounts, summarizeLaunches } from "@/lib/queries/launches";
+import { getLaunchSchedule, getSeriesWindows, groupByMonth, monthlyCounts, summarizeLaunches } from "@/lib/queries/launches";
 import { signMediaUrls } from "@/lib/storage.server";
 import { LAUNCH_KIND, LAUNCH_STATUS, badgeClass, formatDay, formatMonth, formatNum, placeholderClass, todayTW, withEffectiveStatus } from "@/lib/labels";
 import { SalesButton } from "./sales-modal";
 import { launchGaps } from "@/lib/readiness";
 import { MarketFilter } from "@/components/market-filter";
-import timeline2027 from "@/assets/timeline-2027-sanqian.png";
+import { defaultYear, SeriesTimeline } from "./series-timeline";
 
-type SP = { market?: string; when?: string; month?: string; q?: string };
+type SP = { market?: string; when?: string; month?: string; q?: string; year?: string };
 
 /** 上市排程: 數字卡 + 未來 12 個月長條圖 + 依月份分組列表 */
 export default async function LaunchesPage({
@@ -39,15 +39,24 @@ export default async function LaunchesPage({
         return markets.filter((m) => ids.has(m.id)).map((m) => m.code);
       })()
     : undefined;
-  const [schedule, profile] = await Promise.all([
+  const [schedule, profile, windows] = await Promise.all([
     getLaunchSchedule({ brandSlug: brand.slug, marketCodes, q: sp.q }),
     getCurrentProfile(),
+    getSeriesWindows(brand.id),
   ]);
   // 狀態依日期自動推 (上市日到了 → 已上市、結束日過了 → 已結束)
   const all = withEffectiveStatus(schedule);
   const editor = canEdit(profile);
 
   const today = todayTW();
+  const tlYear = /^\d{4}$/.test(sp.year ?? "") ? Number(sp.year) : defaultYear(windows, today);
+  // 篩選區域時，時程表只畫那個區域所在的區塊
+  const pickedBlock = (() => {
+    let cur = picked;
+    let guard = 0;
+    while (cur?.parent_id && guard++ < 10) cur = markets.find((m) => m.id === cur!.parent_id);
+    return cur;
+  })();
   const in30 = new Date(Date.parse(`${today}T00:00:00Z`) + 30 * 86400_000).toISOString().slice(0, 10);
   const when = sp.when === "upcoming" || sp.when === "live" || sp.when === "ending" || sp.when === "incomplete" ? sp.when : "all";
   // 即將下架 = 還在賣、結束日在 30 天內
@@ -69,9 +78,10 @@ export default async function LaunchesPage({
   const images = await signMediaUrls(rows.map((r) => r.drink_image_path));
 
   const qs = (patch: Partial<SP>) => {
-    const merged = { market: sp.market, when, month: sp.month, ...patch };
+    const merged = { market: sp.market, when, month: sp.month, year: sp.year, ...patch };
     const p = new URLSearchParams();
     if (merged.market) p.set("market", merged.market);
+    if (merged.year) p.set("year", merged.year);
     if (merged.when && merged.when !== "all") p.set("when", merged.when);
     if (merged.month) p.set("month", merged.month);
     const s = p.toString();
@@ -108,15 +118,16 @@ export default async function LaunchesPage({
         {sp.month && <Link href={qs({ month: undefined })} className="filter-pill on">{formatMonth(sp.month)} ✕</Link>}
       </div>
 
-      {brand.slug === "sanqian" && !sp.market && (
-        <details className="bar-chart-wrap timeline-card" open>
-          <summary className="bar-chart-title">
-            <span>2027 各區域系列上市時程 · Launch timeline（點圖片看大圖）</span>
-          </summary>
-          <a href={timeline2027.src} target="_blank" rel="noopener noreferrer">
-            <Image src={timeline2027} alt="2027 台灣、美國、亞太各系列上市時程表" sizes="(max-width: 1200px) 100vw, 1200px" style={{ width: "100%", height: "auto" }} placeholder="blur" />
-          </a>
-        </details>
+      {(windows.length > 0 || editor) && (
+        <SeriesTimeline
+          rows={windows}
+          markets={markets}
+          year={tlYear}
+          today={today}
+          onlyBlockId={pickedBlock?.id}
+          editor={editor}
+          yearHref={(y) => qs({ year: String(y) })}
+        />
       )}
 
       <div className="bar-chart-wrap">

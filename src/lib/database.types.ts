@@ -599,14 +599,14 @@ isOneToOne: false
                   ]
                 },"series_markets": {
                   Row: {
-                    "created_at": string,"market_id": string,"series_id": string
+                    "created_at": string,"end_date": string | null,"market_id": string,"note": string | null,"series_id": string,"start_date": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"market_id": string,"series_id": string
+                    "created_at"?: string,"end_date"?: string | null,"market_id": string,"note"?: string | null,"series_id": string,"start_date"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"market_id"?: string,"series_id"?: string
+                    "created_at"?: string,"end_date"?: string | null,"market_id"?: string,"note"?: string | null,"series_id"?: string,"start_date"?: string | null
                   }
                   Relationships: [
                     {
@@ -724,6 +724,9 @@ isOneToOne: false
 "save_recipe":
 { Args: { "p_cup_size": Database["public"]['Enums']["cup_size"],"p_drink_id": string,"p_header": Json,"p_items": Json,"p_market_id"?: string,"p_new_version"?: boolean,"p_temp": Database["public"]['Enums']["serve_temp"] }; Returns: string
                            },
+"set_series_market_windows":
+{ Args: { "p_rows": Json,"p_series_id": string }; Returns: undefined
+                           }
 "set_series_markets":
 { Args: { "p_market_ids": (string)[],"p_series_id": string }; Returns: undefined
                            }
