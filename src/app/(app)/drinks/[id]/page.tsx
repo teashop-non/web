@@ -175,7 +175,7 @@ export default async function DrinkPage({ params }: { params: Promise<{ id: stri
               <span>水 <b>{r.water_ml ?? "—"}</b> ml</span>
               <span>水溫 <b>{r.water_temp_c ?? "—"}</b> °C</span>
               <span>浸泡 <b>{r.steep_seconds ? `${Math.floor(r.steep_seconds / 60)}′${String(r.steep_seconds % 60).padStart(2, "0")}″` : "—"}</b></span>
-              {r.brew_notes && <span>{r.brew_notes}</span>}
+              {r.brew_notes && <span className="brew-notes">{r.brew_notes}</span>}
             </div>
           )}
           {r.recipe_sweetness.length > 0 && (
