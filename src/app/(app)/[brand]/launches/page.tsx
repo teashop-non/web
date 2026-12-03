@@ -10,6 +10,7 @@ import { LAUNCH_KIND, LAUNCH_STATUS, badgeClass, formatDay, formatMonth, formatN
 import { SalesButton } from "./sales-modal";
 import { launchGaps } from "@/lib/readiness";
 import { MarketFilter } from "@/components/market-filter";
+import timeline2027 from "@/assets/timeline-2027-sanqian.png";
 
 type SP = { market?: string; when?: string; month?: string; q?: string };
 
@@ -106,6 +107,17 @@ export default async function LaunchesPage({
         <Link href={qs({ when: "incomplete" })} className={`filter-pill ${when === "incomplete" ? "on" : ""}`}>資料不完整{incompleteCount ? ` ${incompleteCount}` : ""}</Link>
         {sp.month && <Link href={qs({ month: undefined })} className="filter-pill on">{formatMonth(sp.month)} ✕</Link>}
       </div>
+
+      {brand.slug === "sanqian" && !sp.market && (
+        <details className="bar-chart-wrap timeline-card" open>
+          <summary className="bar-chart-title">
+            <span>2027 各區域系列上市時程 · Launch timeline（點圖片看大圖）</span>
+          </summary>
+          <a href={timeline2027.src} target="_blank" rel="noopener noreferrer">
+            <Image src={timeline2027} alt="2027 台灣、美國、亞太各系列上市時程表" sizes="(max-width: 1200px) 100vw, 1200px" style={{ width: "100%", height: "auto" }} placeholder="blur" />
+          </a>
+        </details>
+      )}
 
       <div className="bar-chart-wrap">
         <div className="bar-chart-title">
