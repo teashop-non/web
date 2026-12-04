@@ -46,7 +46,8 @@ profiles (角色 viewer / editor / admin)、change_log (自動修改紀錄)
    # 初始資料：在 Dashboard → SQL Editor 貼上 supabase/seed.sql 執行
    ```
 3. Dashboard → Authentication → Providers → Email：關閉「Allow new users to sign up」(只能由管理員邀請)。
-4. Dashboard → Authentication → URL Configuration：Site URL 填網站網址，Redirect URLs 加 `<網址>/auth/callback`。
+4. Dashboard → Authentication → URL Configuration：Site URL 填網站網址，Redirect URLs 加 `<網址>/auth/callback**` (結尾兩個星號，讓 `?next=` 參數通過；本機測試另加 `http://localhost:3000/auth/callback**`)。
+   - 忘記密碼：登入頁「忘記密碼？」→ 輸入 email → Supabase 寄信 → 點連結回 `/auth/callback` → `/auth/update-password` 設新密碼。不用另外設定，但 Supabase 內建寄信有每小時上限，人多時請到 Authentication → Emails → SMTP Settings 接公司信箱。
 5. 邀請帳號：Authentication → Users → Invite user。對方點信中連結 → 設定密碼。
 6. 指定第一個管理員 (SQL Editor)：
    ```sql
