@@ -15,7 +15,7 @@ export function LoginForm({ next }: { next: string }) {
         {state.error && <p className="error">{state.error}</p>}
         <button className="btn primary" style={{ padding: "9px 14px" }} disabled={pending}>{pending ? "登入中…" : "登入"}</button>
       </form>
-      <p className="login-links"><Link href="/login/forgot">忘記密碼？</Link></p>
+      <p className="login-links"><Link href="/login/forgot">設定密碼/忘記密碼</Link></p>
     </>
   );
 }

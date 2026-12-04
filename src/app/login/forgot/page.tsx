@@ -9,7 +9,7 @@ export default function ForgotPasswordPage() {
   return (
     <main className="login-wrap">
       <div className="login-card">
-        <h1>忘記密碼</h1>
+        <h1>設定密碼/忘記密碼</h1>
         {state.sent ? (
           <>
             <p className="notice" style={{ marginTop: 18 }}>
