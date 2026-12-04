@@ -19,7 +19,7 @@ import {
 export async function saveSeries(raw: SeriesInput): Promise<ActionResult<{ id: string }>> {
   const g = await guardEditor(seriesSchema, raw);
   if (isFailure(g)) return g;
-  const { id, market_ids, ...values } = g.input;
+  const { id, market_ids, market_windows, ...values } = g.input;
 
   const supabase = await createClient();
   const query = id
@@ -28,11 +28,10 @@ export async function saveSeries(raw: SeriesInput): Promise<ActionResult<{ id: s
   const { data, error } = await query.select("id").single();
   if (error) return dbError(error);
 
-  if (market_ids) {
-    const { error: e2 } = await supabase.rpc("set_series_markets", {
-      p_series_id: data.id,
-      p_market_ids: [...new Set(market_ids)],
-    });
+  if (market_windows || market_ids) {
+    const { error: e2 } = market_windows
+      ? await supabase.rpc("set_series_market_windows", { p_series_id: data.id, p_rows: market_windows })
+      : await supabase.rpc("set_series_markets", { p_series_id: data.id, p_market_ids: [...new Set(market_ids)] });
     if (e2) {
       revalidateData();
       return dbError(e2);

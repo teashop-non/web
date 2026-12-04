@@ -12,11 +12,13 @@ import type { Database } from "@/lib/database.types";
 import { SalesScriptSection, StoreKitSection } from "./sales-store-fields";
 import { initSalesStore, type SalesStoreValues } from "@/lib/store-kit";
 import { MarketPicker } from "@/components/market-picker";
-import type { Market } from "@/lib/markets";
+import { flattenMarkets, marketPath, type Market } from "@/lib/markets";
 import { useUnsavedWarning } from "@/components/use-unsaved-warning";
 
 type Series = Database["public"]["Tables"]["series"]["Row"];
 type Section = { id: string; name: string; slug?: string };
+type Window = { start_date: string; end_date: string; note: string };
+type WindowRow = { market_id: string; start_date: string | null; end_date: string | null; note: string | null };
 
 export function SeriesForm({
   brandSlug,
@@ -30,7 +32,7 @@ export function SeriesForm({
   brandName: string;
   sections: Section[];
   markets: Market[];
-  initial: Partial<Series> & { section_id: string; market_ids?: string[] };
+  initial: Partial<Series> & { section_id: string; market_ids?: string[]; market_windows?: WindowRow[] };
   drinkCount: number;
 }) {
   const router = useRouter();
@@ -49,10 +51,23 @@ export function SeriesForm({
     status: initial.status ?? "developing",
   });
   const [marketIds, setMarketIds] = useState<string[]>(initial.market_ids ?? []);
+  // 各上市區域的檔期 (開始 / 結束 / 備註)；取消勾選的區域保留在這裡，重新勾回來不用重打
+  const [windows, setWindows] = useState<Record<string, Window>>(() =>
+    Object.fromEntries(
+      (initial.market_windows ?? []).map((w) => [
+        w.market_id,
+        { start_date: w.start_date ?? "", end_date: w.end_date ?? "", note: w.note ?? "" },
+      ]),
+    ),
+  );
+  const pickedMarkets = flattenMarkets(markets).filter((m) => marketIds.includes(m.id));
+  const windowOf = (id: string): Window => windows[id] ?? { start_date: "", end_date: "", note: "" };
+  const setWindow = (id: string, k: keyof Window) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setWindows((cur) => ({ ...cur, [id]: { ...windowOf(id), ...cur[id], [k]: e.target.value } }));
   const [ss, setSs] = useState<SalesStoreValues>(() => initSalesStore(initial));
   const patchSs = (p: Partial<SalesStoreValues>) => setSs((cur) => ({ ...cur, ...p }));
   // 和最後一次儲存的內容比，有差就是還沒存
-  const snapshot = JSON.stringify([f, [...marketIds].sort(), ss]);
+  const snapshot = JSON.stringify([f, [...marketIds].sort(), pickedMarkets.map((m) => windowOf(m.id)), ss]);
   const [saved, setSaved] = useState(snapshot);
   const dirty = snapshot !== saved;
   useUnsavedWarning(dirty);
@@ -78,6 +93,7 @@ export function SeriesForm({
         ...ss,
         serving_mode: ss.serving_mode || null,
         market_ids: marketIds,
+        market_windows: pickedMarkets.map((m) => ({ market_id: m.id, ...windowOf(m.id) })),
       });
       if (!r.ok) return setError(actionErrorText(r));
       setSaved(snapshot);
@@ -187,6 +203,30 @@ export function SeriesForm({
         <p className="form-hint" style={{ marginTop: 8 }}>
           勾這個系列在哪些區域上市；選「整個亞太」= 亞太全部。品項實際的上市日期、定價在品項編輯頁的「上市紀錄」填，選區域時會優先列出這裡勾的。
         </p>
+        {pickedMarkets.length > 0 && (
+          <div className="mkt-windows">
+            <div className="form-label">各區域檔期（上市排程頁的「各區域系列上市時程」會照這裡畫）</div>
+            <table className="mkt-window-table">
+              <thead>
+                <tr><th>區域</th><th>開始</th><th>結束</th><th>備註</th></tr>
+              </thead>
+              <tbody>
+                {pickedMarkets.map((m) => {
+                  const w = windowOf(m.id);
+                  return (
+                    <tr key={m.id}>
+                      <td>{m.level === "block" ? `整個${m.name}` : marketPath(markets, m.id)}</td>
+                      <td><input type="date" className="form-input" value={w.start_date} onChange={setWindow(m.id, "start_date")} aria-label={`${m.name} 開始日`} /></td>
+                      <td><input type="date" className="form-input" value={w.end_date} min={w.start_date || undefined} onChange={setWindow(m.id, "end_date")} aria-label={`${m.name} 結束日`} /></td>
+                      <td><input className="form-input" value={w.note} onChange={setWindow(m.id, "note")} placeholder="例如：迷迭香 / 薄荷 / 果粒茶" aria-label={`${m.name} 備註`} /></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <span className="form-hint">空白 = 未定。只有開始日 = 從那天起；只有結束日 = 賣到那天為止。</span>
+          </div>
+        )}
       </div>
 
       <div className="form-section" id="origin">

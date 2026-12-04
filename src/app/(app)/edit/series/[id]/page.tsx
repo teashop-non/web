@@ -27,7 +27,7 @@ export default async function EditSeriesPage({ params }: { params: Promise<{ id:
         brandName={brand.name}
         sections={sections}
         markets={markets}
-        initial={{ ...initial, market_ids: series_markets.map((m) => m.market_id) }}
+        initial={{ ...initial, market_ids: series_markets.map((m) => m.market_id), market_windows: series_markets }}
         drinkCount={drinks.length}
       />
 
