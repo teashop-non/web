@@ -441,6 +441,12 @@ table.data td .form-input, table.data td .form-select { padding: 4px 6px; font-s
 .login-card { width: 360px; max-width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 28px; }
 .login-card h1 { font-size: 1.3846rem; margin-bottom: 4px; }
 .login-card .form { display: grid; gap: 12px; margin-top: 18px; }
+.login-links { margin-top: 12px; font-size: 0.9231rem; text-align: right; }
+.login-links a { color: var(--text2); }
+.login-links a:hover { color: var(--accent); }
+.login-divider { display: flex; align-items: center; gap: 10px; margin: 18px 0 14px; color: var(--text3); font-size: 0.8462rem; }
+.login-divider::before, .login-divider::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
+.google-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 14px; background: var(--surface); }
 
 .toast { position: fixed; bottom: 20px; right: 20px; z-index: 999; background: var(--accent2); border-radius: var(--r-sm); padding: 10px 18px; font-size: 1rem; color: #fff; font-weight: 500; }
 .toast.err { background: var(--red); }
