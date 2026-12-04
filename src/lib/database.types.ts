@@ -712,6 +712,12 @@ isOneToOne: false
             "current_role_name":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["app_role"]
                            },
+"import_find_ingredient":
+{ Args: { "p_brand_id": string,"p_name": string }; Returns: string
+                           },
+"import_new_products":
+{ Args: { "p_brand": string,"p_data": Json,"p_dry_run"?: boolean }; Returns: Json
+                           },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
