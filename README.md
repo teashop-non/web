@@ -48,7 +48,6 @@ profiles (角色 viewer / editor / admin)、change_log (自動修改紀錄)
 3. Dashboard → Authentication → Providers → Email：關閉「Allow new users to sign up」(只能由管理員邀請)。
 4. Dashboard → Authentication → URL Configuration：Site URL 填網站網址，Redirect URLs 加 `<網址>/auth/callback**` (結尾兩個星號，讓 `?next=` 參數通過；本機測試另加 `http://localhost:3000/auth/callback**`)。
    - 忘記密碼：登入頁「忘記密碼？」→ 輸入 email → Supabase 寄信 → 點連結回 `/auth/callback` → `/auth/update-password` 設新密碼。不用另外設定，但 Supabase 內建寄信有每小時上限，人多時請到 Authentication → Emails → SMTP Settings 接公司信箱。
-   - Google 登入：見下方「開啟 Google 登入」。
 5. 邀請帳號：Authentication → Users → Invite user。對方點信中連結 → 設定密碼。
 6. 指定第一個管理員 (SQL Editor)：
    ```sql
@@ -57,24 +56,6 @@ profiles (角色 viewer / editor / admin)、change_log (自動修改紀錄)
    之後的角色可由 admin 透過 `setUserRole` 設定。
 7. 複製 `.env.example` 為 `.env.local` 填入 URL 與 anon key，`npm run dev`。
 8. Vercel：匯入 repo，設定同樣三個環境變數即可。
-
-## 開啟 Google 登入
-
-程式已經有「用 Google 帳號登入」按鈕，不需要加環境變數；Google 的金鑰只存在 Supabase。
-
-1. [Google Cloud Console](https://console.cloud.google.com/) → 選或建一個專案。
-2. APIs & Services → OAuth consent screen (Google Auth Platform)：
-   - 公司是 Google Workspace → User type 選 **Internal**，只有公司帳號能登入。
-   - 不是 → 選 External，填 App 名稱、支援信箱，Scopes 只要 `email`、`profile`、`openid`，然後發布 (Publish app)。
-3. APIs & Services → Credentials → Create credentials → **OAuth client ID**：
-   - Application type：Web application
-   - Authorized JavaScript origins：網站網址 (例如 `https://xxx.vercel.app`)
-   - Authorized redirect URIs：`https://<Supabase 專案 ref>.supabase.co/auth/v1/callback`
-     (Supabase → Authentication → Sign In / Providers → Google 頁面上有這串可以直接複製)
-4. 複製 Client ID 和 Client secret → Supabase → Authentication → Sign In / Providers → **Google** → 打開、貼上 → Save。
-5. 確認第 3 步「Allow new users to sign up」維持**關閉**：這樣只有管理員邀請過的 email 能用 Google 登入，
-   沒被邀請的人會看到「這個 Google 帳號還沒開通」。已邀請的人用同一個 email 的 Google 帳號登入，
-   Supabase 會自動連到原本的帳號 (角色不變)。
 
 ## 程式結構
 

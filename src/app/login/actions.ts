@@ -19,22 +19,6 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
   redirect(safeNext(formData.get("next")));
 }
 
-/** Google 登入：導去 Google，完成後回 /auth/callback 換 session */
-export async function signInWithGoogle(formData: FormData) {
-  const next = safeNext(formData.get("next"));
-  const origin = await siteOrigin();
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: {
-      redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
-      queryParams: { prompt: "select_account" },
-    },
-  });
-  if (error || !data.url) redirect("/login?error=google");
-  redirect(data.url);
-}
-
 /** 忘記密碼：寄重設密碼信。不論信箱有沒有帳號都回一樣的訊息，不透露誰有帳號。 */
 export async function requestPasswordReset(_prev: ResetState, formData: FormData): Promise<ResetState> {
   const email = String(formData.get("email") ?? "").trim();

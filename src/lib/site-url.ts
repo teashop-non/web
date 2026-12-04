@@ -2,7 +2,7 @@ import "server-only";
 import { headers } from "next/headers";
 
 /**
- * 網站網址 (給 Supabase 寄信 / Google 登入完成後導回來用)。
+ * 網站網址 (給 Supabase 寄信導回來用)。
  * 優先用這次請求的網址，這樣 Vercel 預覽網址也能用；
  * 讀不到時才用 NEXT_PUBLIC_SITE_URL。
  * 導回的網址必須列在 Supabase → Authentication → URL Configuration → Redirect URLs，
