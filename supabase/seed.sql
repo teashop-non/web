@@ -110,7 +110,7 @@ join (values
   ('sanqian', 'shared', '水蜜桃',     null,       2027, 4),
   ('sanqian', 'shared', '荔枝',       null,       2027, 5),
   ('sanqian', 'shared', '芝麻',       null,       2027, 6),
-  ('sanqian', 'shared', '葡萄',       null,       2027, 7),
+  ('sanqian', 'shared', '巨峰葡萄',   null,       2027, 7),
   ('sanqian', 'shared', '青梅',       null,       2026, 8),
   ('sanqian', 'shared', '茶金碎粿',   null,       2026, 9),
   ('sanqian', 'shared', '凝蜜韻紅茶', null,       2026, 10),
