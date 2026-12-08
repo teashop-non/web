@@ -19,6 +19,11 @@ function colorFor(w: SeriesWindow) {
   return PALETTE[h % PALETTE.length];
 }
 
+/** 系列瀏覽: 品牌首頁該分區、自動展開這個系列 */
+export function seriesHref(brandSlug: string, r: { series: { id: string; sections: { slug: string } } }) {
+  return `/${brandSlug}?${new URLSearchParams({ section: r.series.sections.slug, open: r.series.id })}#s-${r.series.id}`;
+}
+
 const daysIn = (y: number, m: number) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
 
 /** 日期 → 這一年的第幾個月 (含小數)，例如 1/20 → 0.61 */
@@ -91,6 +96,7 @@ export function SeriesTimeline({
   onlyBlockId,
   editor,
   yearHref,
+  brandSlug,
 }: {
   rows: SeriesWindow[];
   markets: Market[];
@@ -100,6 +106,7 @@ export function SeriesTimeline({
   onlyBlockId?: string;
   editor: boolean;
   yearHref: (y: number) => string;
+  brandSlug: string;
 }) {
   const byId = new Map(markets.map((m) => [m.id, m]));
   const topOf = (id: string) => {
@@ -160,7 +167,7 @@ export function SeriesTimeline({
           </div>
         )}
         <span className="form-hint">
-          色塊 = 系列在該區域的上市期間；同色 = 同系列{editor ? "。點色塊到系列編輯頁改日期（上市區域那一段）" : ""}
+          色塊 = 系列在該區域的上市期間；同色 = 同系列。點色塊看系列品項{editor ? "，右上角「編輯」改日期" : ""}
         </span>
       </div>
 
@@ -210,13 +217,16 @@ export function SeriesTimeline({
                         );
                         const cls = `tl-bar ${colorFor(r)} ${openStart ? "open-start" : ""} ${openEnd ? "open-end" : ""}`;
                         const style = { left: `${(s / 12) * 100}%`, width: `${((e - s) / 12) * 100}%` };
-                        return editor ? (
-                          <Link key={`${r.series.id}-${r.market_id}`} href={`/edit/series/${r.series.id}#markets`} className={cls} style={style} title={title}>
-                            {body}
-                          </Link>
-                        ) : (
+                        // 點色塊 = 瀏覽系列 (所有人都能看)；有權限的另外有右上角「編輯」
+                        return (
                           <div key={`${r.series.id}-${r.market_id}`} className={cls} style={style} title={title}>
+                            <Link href={seriesHref(brandSlug, r)} className="tl-bar-hit" aria-label={`瀏覽 ${r.series.name}`} />
                             {body}
+                            {editor && (
+                              <Link href={`/edit/series/${r.series.id}#markets`} className="tl-bar-edit" title="編輯系列（改上市日期）">
+                                編輯
+                              </Link>
+                            )}
                           </div>
                         );
                       })}

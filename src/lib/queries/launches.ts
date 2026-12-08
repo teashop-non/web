@@ -93,7 +93,7 @@ export function groupByMonth(rows: LaunchRow[]) {
 export const getSeriesWindows = cachedQuery("series-windows", async (supabase, brandId: string) => {
   const { data, error } = await supabase
     .from("series_markets")
-    .select("market_id, start_date, end_date, note, series!inner ( id, name, theme_tag, sections!inner ( brand_id, name ) )")
+    .select("market_id, start_date, end_date, note, series!inner ( id, name, theme_tag, sections!inner ( brand_id, name, slug ), drinks ( id, name, image_path, flavor, mouthfeel, sort_order ) )")
     .eq("series.sections.brand_id", brandId)
     .or("start_date.not.is.null,end_date.not.is.null")
     .order("start_date", { ascending: true, nullsFirst: true });
