@@ -4,7 +4,7 @@ import { Shell } from "@/components/shell";
 import { BrandSidebar } from "@/components/brand-sidebar";
 import { canEdit, getCurrentProfile } from "@/lib/auth";
 import { getBrand, getMarkets } from "@/lib/queries/catalog";
-import { getLaunchSchedule, getSeriesWindows, groupByMonth, monthlyWindowCounts, summarizeLaunches } from "@/lib/queries/launches";
+import { getLaunchSchedule, getSeriesWindows, groupByMonth, monthlyWindowCounts, windowInMonth, summarizeLaunches } from "@/lib/queries/launches";
 import { signMediaUrls } from "@/lib/storage.server";
 import { LAUNCH_KIND, LAUNCH_STATUS, badgeClass, formatDay, formatMonth, formatNum, placeholderClass, todayTW, withEffectiveStatus } from "@/lib/labels";
 import { SalesButton } from "./sales-modal";
@@ -74,13 +74,13 @@ export default async function LaunchesPage({
   const rows = sp.month ? byWhen.filter((r) => r.launch_month?.startsWith(sp.month!)) : byWhen;
 
   const summary = summarizeLaunches(all);
-  // 長條圖 = 每月開始的系列檔期 (和甘特圖同一份 series_markets 資料)；
+  // 長條圖 = 每月上市中的系列檔期 (和甘特圖同一份 series_markets 資料)；
   // 以前算的是品項上市紀錄，只有少數品項排了上市日，所以只有 12 月有數字
   const marketWindows = pickedIds ? windows.filter((w) => pickedIds.has(w.market_id)) : windows;
   const months = monthlyWindowCounts(marketWindows);
   const max = Math.max(1, ...months.map((m) => m.count));
-  // 點了月份: 列出這個月開始的系列檔期和系列底下的品項
-  const monthWindows = sp.month ? marketWindows.filter((w) => w.start_date?.startsWith(sp.month!)) : [];
+  // 點了月份: 列出這個月上市中的系列檔期和系列底下的品項
+  const monthWindows = sp.month ? marketWindows.filter((w) => windowInMonth(w, sp.month!.slice(0, 7))) : [];
   const marketName = (id: string) => markets.find((m) => m.id === id)?.name ?? "";
   const images = await signMediaUrls([
     ...rows.map((r) => r.drink_image_path),
@@ -143,7 +143,7 @@ export default async function LaunchesPage({
 
       <div className="bar-chart-wrap">
         <div className="bar-chart-title">
-          <span>未來 12 個月系列檔期數 · Launches per month（依開始月份，點月份看該月系列與品項）</span>
+          <span>未來 12 個月系列檔期數 · Launches per month（上市期間內每個月都算，點月份看該月系列與品項）</span>
         </div>
         <div className="bar-chart">
           {months.map((m) => (
@@ -166,7 +166,7 @@ export default async function LaunchesPage({
       {monthWindows.length > 0 && (
         <div className="sched-group">
           <div className="sched-month-label">
-            {formatMonth(sp.month!)} 開始的系列檔期 — {monthWindows.length} 檔
+            {formatMonth(sp.month!)} 上市中的系列檔期 — {monthWindows.length} 檔
           </div>
           {monthWindows.map((w) => (
             <div key={`${w.series.id}-${w.market_id}`} className="sched-series">

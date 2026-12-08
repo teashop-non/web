@@ -55,26 +55,29 @@ export function summarizeLaunches(rows: LaunchRow[], today = new Date()) {
   };
 }
 
+/** 檔期有沒有碰到這個月 (YYYY-MM)。只有開始日 = 只算開始那個月；只有結束日 = 結束之前都算 */
+export function windowInMonth(w: { start_date: string | null; end_date: string | null }, month: string) {
+  if (!w.start_date && !w.end_date) return false;
+  const s = w.start_date?.slice(0, 7) ?? "0000-00";
+  const e = w.end_date?.slice(0, 7) ?? s;
+  return s <= month && month <= e;
+}
+
 /**
- * bar chart: 從本月起 N 個月，每月「開始」的系列檔期數 (series_markets 的開始日)。
- * 和上面的甘特圖同一份資料；只有結束日、沒有開始日的檔期不算。
+ * bar chart: 從本月起 N 個月，每月「上市中」的系列檔期數 (series_markets 開始～結束日)。
+ * 例如 2–4 月的檔期，2、3、4 月各算一檔。和上面的甘特圖同一份資料。
  */
 export function monthlyWindowCounts(
-  windows: { start_date: string | null; series: { name: string } }[],
+  windows: { start_date: string | null; end_date: string | null; series: { name: string } }[],
   months = 12,
   start = new Date(),
 ) {
   const buckets: { month: string; count: number; names: string[] }[] = [];
   for (let i = 0; i < months; i++) {
     const d = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + i, 1));
-    buckets.push({ month: d.toISOString().slice(0, 7), count: 0, names: [] });
-  }
-  const index = new Map(buckets.map((b, i) => [b.month, i]));
-  for (const w of windows) {
-    const i = w.start_date ? index.get(w.start_date.slice(0, 7)) : undefined;
-    if (i === undefined) continue;
-    buckets[i].count++;
-    if (!buckets[i].names.includes(w.series.name)) buckets[i].names.push(w.series.name);
+    const month = d.toISOString().slice(0, 7);
+    const hits = windows.filter((w) => windowInMonth(w, month));
+    buckets.push({ month, count: hits.length, names: [...new Set(hits.map((w) => w.series.name))] });
   }
   return buckets;
 }
