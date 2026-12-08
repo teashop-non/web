@@ -521,6 +521,9 @@ table.data td .form-input, table.data td .form-select { padding: 4px 6px; font-s
   .nav-add-btn { display: none; }
   .mobile-sections { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 14px; padding-bottom: 2px; }
   .mobile-only { display: block; }
+  .bar-chart { gap: 3px; }
+  .bar-col { min-width: 0; }
+  .bar-label { font-size: 0.6923rem; letter-spacing: -0.03em; }
   .mobile-brandbar { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 10px; padding-bottom: 2px; }
   .mobile-brandbar .filter-pill { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   .sched-item { flex-wrap: wrap; }
