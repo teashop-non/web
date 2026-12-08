@@ -175,6 +175,7 @@ img { display: block; max-width: 100%; }
 .r { text-align: right; }
 .acc-row { border-bottom: 1px solid var(--border); }
 .acc-row:last-child { border-bottom: none; }
+.acc-row[id] { scroll-margin-top: 72px; }
 .acc-row > summary { list-style: none; padding: 13px 16px; cursor: pointer; user-select: none; }
 .acc-row > summary::-webkit-details-marker { display: none; }
 .acc-row > summary:hover, .acc-row[open] > summary { background: var(--surface2); }
@@ -239,7 +240,12 @@ img { display: block; max-width: 100%; }
 .tl-today { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--red); opacity: 0.6; z-index: 2; pointer-events: none; }
 .tl-lane { position: relative; height: 46px; margin: 2px 0; }
 .tl-bar { position: absolute; top: 0; bottom: 0; padding: 4px 8px; border-radius: 3px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; overflow: hidden; color: #2d2a22; text-decoration: none; line-height: 1.3; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06); z-index: 1; }
-a.tl-bar:hover { box-shadow: inset 0 0 0 2px var(--accent); }
+a.tl-bar:hover, .tl-bar:has(.tl-bar-hit:hover) { box-shadow: inset 0 0 0 2px var(--accent); }
+.tl-bar > :not(a) { pointer-events: none; }
+.tl-bar-hit { position: absolute; inset: 0; z-index: 1; }
+.tl-bar-edit { position: absolute; top: 2px; right: 4px; z-index: 2; font-size: 0.6923rem; padding: 0 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.85); color: var(--accent2); text-decoration: none; opacity: 0; transition: opacity 0.15s; }
+.tl-bar:hover .tl-bar-edit, .tl-bar-edit:focus { opacity: 1; }
+@media (hover: none) { .tl-bar-edit { opacity: 1; } }
 .tl-bar-name { font-weight: 600; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .tl-bar-region { font-weight: 400; color: var(--text2); }
 .tl-bar-range { display: inline-block; font-weight: 400; margin-left: 8px; font-variant-numeric: tabular-nums; }
@@ -587,3 +593,8 @@ a.gap-chip:hover { border-color: #8a6020; }
 .import-list { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 0.9231rem; line-height: 1.6; }
 .import-list.err li { color: var(--red); }
 .import-list.warn { margin-top: 10px; color: #b5651d; }
+
+/* 上市排程: 點月份後列出該月開始的系列 */
+.sched-series { padding: 12px 0; border-bottom: 1px solid var(--border); }
+.sched-series:last-child { border-bottom: none; }
+.sched-series-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }

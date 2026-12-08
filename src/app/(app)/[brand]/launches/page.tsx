@@ -4,13 +4,13 @@ import { Shell } from "@/components/shell";
 import { BrandSidebar } from "@/components/brand-sidebar";
 import { canEdit, getCurrentProfile } from "@/lib/auth";
 import { getBrand, getMarkets } from "@/lib/queries/catalog";
-import { getLaunchSchedule, getSeriesWindows, groupByMonth, monthlyCounts, summarizeLaunches } from "@/lib/queries/launches";
+import { getLaunchSchedule, getSeriesWindows, groupByMonth, monthlyWindowCounts, windowInMonth, summarizeLaunches } from "@/lib/queries/launches";
 import { signMediaUrls } from "@/lib/storage.server";
 import { LAUNCH_KIND, LAUNCH_STATUS, badgeClass, formatDay, formatMonth, formatNum, placeholderClass, todayTW, withEffectiveStatus } from "@/lib/labels";
 import { SalesButton } from "./sales-modal";
 import { launchGaps } from "@/lib/readiness";
 import { MarketFilter } from "@/components/market-filter";
-import { defaultYear, SeriesTimeline } from "./series-timeline";
+import { defaultYear, SeriesTimeline, seriesHref, windowLabel } from "./series-timeline";
 
 type SP = { market?: string; when?: string; month?: string; q?: string; year?: string };
 
@@ -28,7 +28,7 @@ export default async function LaunchesPage({
   const markets = await getMarkets(brand.id);
   // 選「亞太」= 亞太 + 底下所有上市區域、細區域
   const picked = sp.market ? markets.find((m) => m.code === sp.market) : undefined;
-  const marketCodes = picked
+  const pickedIds = picked
     ? (() => {
         const ids = new Set([picked.id]);
         let grew = true;
@@ -36,9 +36,10 @@ export default async function LaunchesPage({
           grew = false;
           for (const m of markets) if (m.parent_id && ids.has(m.parent_id) && !ids.has(m.id)) (ids.add(m.id), (grew = true));
         }
-        return markets.filter((m) => ids.has(m.id)).map((m) => m.code);
+        return ids;
       })()
     : undefined;
+  const marketCodes = pickedIds ? markets.filter((m) => pickedIds.has(m.id)).map((m) => m.code) : undefined;
   const [schedule, profile, windows] = await Promise.all([
     getLaunchSchedule({ brandSlug: brand.slug, marketCodes, q: sp.q }),
     getCurrentProfile(),
@@ -73,9 +74,18 @@ export default async function LaunchesPage({
   const rows = sp.month ? byWhen.filter((r) => r.launch_month?.startsWith(sp.month!)) : byWhen;
 
   const summary = summarizeLaunches(all);
-  const months = monthlyCounts(byWhen);
+  // 長條圖 = 每月上市中的系列檔期 (和甘特圖同一份 series_markets 資料)；
+  // 以前算的是品項上市紀錄，只有少數品項排了上市日，所以只有 12 月有數字
+  const marketWindows = pickedIds ? windows.filter((w) => pickedIds.has(w.market_id)) : windows;
+  const months = monthlyWindowCounts(marketWindows);
   const max = Math.max(1, ...months.map((m) => m.count));
-  const images = await signMediaUrls(rows.map((r) => r.drink_image_path));
+  // 點了月份: 列出這個月上市中的系列檔期和系列底下的品項
+  const monthWindows = sp.month ? marketWindows.filter((w) => windowInMonth(w, sp.month!.slice(0, 7))) : [];
+  const marketName = (id: string) => markets.find((m) => m.id === id)?.name ?? "";
+  const images = await signMediaUrls([
+    ...rows.map((r) => r.drink_image_path),
+    ...monthWindows.flatMap((w) => w.series.drinks.map((d) => d.image_path)),
+  ]);
 
   const qs = (patch: Partial<SP>) => {
     const merged = { market: sp.market, when, month: sp.month, year: sp.year, ...patch };
@@ -127,12 +137,13 @@ export default async function LaunchesPage({
           onlyBlockId={pickedBlock?.id}
           editor={editor}
           yearHref={(y) => qs({ year: String(y) })}
+          brandSlug={brand.slug}
         />
       )}
 
       <div className="bar-chart-wrap">
         <div className="bar-chart-title">
-          <span>未來 12 個月檔期數 · Launches per month（點月份篩選）</span>
+          <span>未來 12 個月系列檔期數 · Launches per month（上市期間內每個月都算，點月份看該月系列與品項）</span>
         </div>
         <div className="bar-chart">
           {months.map((m) => (
@@ -140,7 +151,7 @@ export default async function LaunchesPage({
               key={m.month}
               href={qs({ month: sp.month === m.month ? undefined : m.month })}
               className={`bar-col ${sp.month && sp.month !== m.month ? "dim" : ""}`}
-              title={`${formatMonth(m.month)}：${m.count} 檔`}
+              title={`${formatMonth(m.month)}：${m.count} 檔${m.names.length ? `（${m.names.join("、")}）` : ""}`}
             >
               <span className="bar-num">{m.count || ""}</span>
               <span className="bar-wrap">
@@ -152,7 +163,44 @@ export default async function LaunchesPage({
         </div>
       </div>
 
-      {rows.length === 0 && <div className="empty-state">沒有符合條件的檔期{editor ? "。到品項的編輯頁可以新增上市紀錄。" : ""}</div>}
+      {monthWindows.length > 0 && (
+        <div className="sched-group">
+          <div className="sched-month-label">
+            {formatMonth(sp.month!)} 上市中的系列檔期 — {monthWindows.length} 檔
+          </div>
+          {monthWindows.map((w) => (
+            <div key={`${w.series.id}-${w.market_id}`} className="sched-series">
+              <div className="sched-series-head">
+                <Link href={seriesHref(brand.slug, w)} className="sched-name">{w.series.name}</Link>
+                <span className="sched-tag">{marketName(w.market_id)}</span>
+                <span className="sched-tag">{windowLabel(w.start_date, w.end_date)}</span>
+                {w.note && <span className="muted">{w.note}</span>}
+                {editor && <Link href={`/edit/series/${w.series.id}#markets`} className="acc-edit">編輯</Link>}
+              </div>
+              <div className="acc-items-scroll">
+                {[...w.series.drinks].sort((a, b) => a.sort_order - b.sort_order).map((d) => (
+                  <Link key={d.id} href={`/drinks/${d.id}`} className="item-card">
+                    {d.image_path && images[d.image_path] ? (
+                      <Image className="item-img" src={images[d.image_path]} alt={d.name} width={160} height={100} />
+                    ) : (
+                      <div className={`item-img ${placeholderClass(d.id)}`}>{d.name.slice(0, 1)}</div>
+                    )}
+                    <div className="item-info">
+                      <div className="item-name">{d.name}</div>
+                      <div className="item-flavor">{d.flavor || d.mouthfeel || "尚未填寫介紹"}</div>
+                    </div>
+                  </Link>
+                ))}
+                {w.series.drinks.length === 0 && <div className="acc-empty">這個系列還沒有品項</div>}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {rows.length > 0 && monthWindows.length > 0 && <div className="sched-month-label" style={{ marginTop: 8 }}>已排上市日的品項</div>}
+
+      {rows.length === 0 && monthWindows.length === 0 && <div className="empty-state">沒有符合條件的檔期{editor ? "。到品項的編輯頁可以新增上市紀錄。" : ""}</div>}
 
       {groupByMonth(rows).map((g) => (
         <div key={g.month} className="sched-group">
