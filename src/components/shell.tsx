@@ -29,6 +29,15 @@ export async function Shell({
   const name = profile.display_name || profile.email;
   const roleLabel = profile.role === "admin" ? "管理員" : editor ? "編輯者" : "瀏覽者";
   const brand = brands.find((b) => b.slug === brandSlug) ?? brands[0];
+  /** 手機版切換品牌時留在同一類頁面 */
+  const brandHref = (slug: string) =>
+    tab === "launches"
+      ? `/${slug}/launches`
+      : tab === "ingredients"
+        ? `/ingredients?brand=${slug}`
+        : tab === "markets"
+          ? `/markets?brand=${slug}`
+          : `/${slug}`;
 
   return (
     <div className="shell" data-brand={brand?.slug ?? "sanqian"}>
@@ -76,6 +85,17 @@ export async function Shell({
                 <b>{name}</b>
                 {roleLabel}
               </div>
+              {editor && (
+                <div className="mobile-only">
+                  <Link href={`/edit/series/new?brand=${brand.slug}`} className="nav-menu-link">
+                    ＋ 新增系列
+                  </Link>
+                  <Link href={`/edit/drinks/new?brand=${brand.slug}`} className="nav-menu-link">
+                    ＋ 新增品項
+                  </Link>
+                  <div className="nav-menu-sep" />
+                </div>
+              )}
               <Link href={`/markets?brand=${brand.slug}`} className="nav-menu-link">
                 上市區域管理
               </Link>
@@ -103,7 +123,21 @@ export async function Shell({
       </nav>
       <div className="layout">
         {sidebar}
-        <main className={`main ${sidebar ? "" : "full"}`}>{children}</main>
+        <main className={`main ${sidebar ? "" : "full"}`}>
+          {/* 手機版: 左側欄藏起來，品牌切換放在內容最上方 */}
+          <div className="mobile-brandbar">
+            {brands.map((b) => (
+              <Link key={b.id} href={brandHref(b.slug)} className={`filter-pill ${b.slug === brand.slug ? "on" : ""}`}>
+                <span className={`brand-dot ${b.slug}`} />
+                {b.name}
+              </Link>
+            ))}
+            <Link href={`/themes?brand=${brand.slug}`} className="filter-pill">
+              ＃ 主題比較
+            </Link>
+          </div>
+          {children}
+        </main>
       </div>
     </div>
   );

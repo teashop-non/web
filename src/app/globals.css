@@ -488,6 +488,8 @@ table.data td .form-input, table.data td .form-select { padding: 4px 6px; font-s
 .notice { padding: 10px 14px; background: var(--accent-dim); border-radius: var(--r-sm); font-size: 0.9231rem; color: var(--accent2); margin-bottom: 16px; }
 .muted { color: var(--text3); }
 .mobile-only { display: none; }
+.mobile-brandbar { display: none; }
+.nav-menu-sep { border-top: 1px solid var(--border); margin: 6px 0; }
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
@@ -513,6 +515,8 @@ table.data td .form-input, table.data td .form-select { padding: 4px 6px; font-s
   .nav-add-btn { display: none; }
   .mobile-sections { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 14px; padding-bottom: 2px; }
   .mobile-only { display: block; }
+  .mobile-brandbar { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 10px; padding-bottom: 2px; }
+  .mobile-brandbar .filter-pill { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   .sched-item { flex-wrap: wrap; }
   .sched-right { flex-direction: row; align-items: center; min-width: 0; width: 100%; justify-content: space-between; }
   .detail-hero-img { width: 100%; height: 220px; }
