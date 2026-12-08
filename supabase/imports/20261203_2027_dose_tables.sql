@@ -359,7 +359,6 @@ from (values
   ('sanqian', '水果 / 果醬', '芭樂泥', 'g', false, '冷凍芭樂'),
   ('sanqian', '糖 / 糖漿', '芭樂糖漿', 'g', false, null),
   ('sanqian', '水果 / 果醬', '鮮百香汁', 'g', false, null),
-  ('sanqian', '水果 / 果醬', '葡萄果漿', 'g', false, '可能與「巨峰葡萄糖漿」是同一個，待確認'),
   ('sanqian', '水果 / 果醬', '芒果漿', 'g', false, '原表寫「芒果35g / 芒果漿」；可能與「芒果果露」是同一個，待確認'),
   ('sanqian', '乳製品', '優格', 'g', false, '使用前須先攪拌均勻'),
   ('sanqian', '乳製品', '煉乳', 'g', false, null),
@@ -698,38 +697,38 @@ select pg_temp.put_recipe('RD-261201-B-0013', '松針芭樂', 'sanqian', 'STD', 
 -- RD-261126-B-0001 松針葡萄綠茶
 select pg_temp.drink('sanqian', 'shared', '巨峰葡萄', 'RD-261126-B-0001', '松針葡萄綠茶', 1, null);
 select pg_temp.put_recipe('RD-261126-B-0001', '松針葡萄綠茶', 'sanqian', 'STD', 'ice',
-  '{"tea": "松針綠茶", "tea_grams": 6.5, "brew_notes": "萃茶機按法:松針+芒果+冰量(正/少/去冰)+（加料/不加料）\n茶冰量規則參考:調味茶、調味茶加料", "notes": "1.秤茶葉→按萃茶鍵。\n2.雪克杯→糖→葡萄果漿→冰塊→茶→上蓋→上攪→裝杯\n#製作去冰時須將冰塊濾掉", "sugar": "果糖", "sugar_unit": "g", "topping_note": "加料秤 125g：椰果 / 纖果", "sweetness": {"完美": {"amount": 6, "topping_amount": 5, "sugar_key": null}, "輕盈": {"amount": 4, "topping_amount": 3, "sugar_key": null}}, "cup_volume_ml": null}'::jsonb,
-  '[{"name": "葡萄果漿", "amount": 45, "topping_amount": 36.0, "unit": "g", "note": null, "is_main": true}]'::jsonb);
+  '{"tea": "松針綠茶", "tea_grams": 6.5, "brew_notes": "萃茶機按法:松針+芒果+冰量(正/少/去冰)+（加料/不加料）\n茶冰量規則參考:調味茶、調味茶加料", "notes": "1.秤茶葉→按萃茶鍵。\n2.雪克杯→糖→巨峰葡萄糖漿→冰塊→茶→上蓋→上攪→裝杯\n#製作去冰時須將冰塊濾掉", "sugar": "果糖", "sugar_unit": "g", "topping_note": "加料秤 125g：椰果 / 纖果", "sweetness": {"完美": {"amount": 6, "topping_amount": 5, "sugar_key": null}, "輕盈": {"amount": 4, "topping_amount": 3, "sugar_key": null}}, "cup_volume_ml": null}'::jsonb,
+  '[{"name": "巨峰葡萄糖漿", "amount": 45, "topping_amount": 36.0, "unit": "g", "note": null, "is_main": true}]'::jsonb);
 
 -- RD-261126-B-0002 松針迷迭葡萄冰茶
 select pg_temp.drink('sanqian', 'shared', '巨峰葡萄', 'RD-261126-B-0002', '松針迷迭葡萄冰茶', 2, null);
 select pg_temp.put_recipe('RD-261126-B-0002', '松針迷迭葡萄冰茶', 'sanqian', 'STD', 'ice',
-  '{"tea": "松針綠茶", "tea_grams": 6.5, "brew_notes": "萃茶機按法:松針+芒果+冰量(正/少/去冰)+（加料/不加料）\n茶冰量規則參考:調味茶、調味茶加料", "notes": "1.秤茶葉+迷迭香→按萃茶鍵。\n2.雪克杯→糖→葡萄果漿→冰塊→茶→上蓋→上攪→裝杯\n#製作去冰時須將冰塊濾掉", "sugar": "果糖", "sugar_unit": "g", "topping_note": "加料秤 125g：椰果 / 纖果", "sweetness": {"完美": {"amount": 6, "topping_amount": 5, "sugar_key": null}, "輕盈": {"amount": 4, "topping_amount": 3, "sugar_key": null}}, "cup_volume_ml": null}'::jsonb,
-  '[{"name": "迷迭香草", "amount": 1.3, "topping_amount": null, "unit": "g", "note": "與茶葉一起萃", "is_main": true}, {"name": "葡萄果漿", "amount": 50, "topping_amount": 40.0, "unit": "g", "note": null, "is_main": true}]'::jsonb);
+  '{"tea": "松針綠茶", "tea_grams": 6.5, "brew_notes": "萃茶機按法:松針+芒果+冰量(正/少/去冰)+（加料/不加料）\n茶冰量規則參考:調味茶、調味茶加料", "notes": "1.秤茶葉+迷迭香→按萃茶鍵。\n2.雪克杯→糖→巨峰葡萄糖漿→冰塊→茶→上蓋→上攪→裝杯\n#製作去冰時須將冰塊濾掉", "sugar": "果糖", "sugar_unit": "g", "topping_note": "加料秤 125g：椰果 / 纖果", "sweetness": {"完美": {"amount": 6, "topping_amount": 5, "sugar_key": null}, "輕盈": {"amount": 4, "topping_amount": 3, "sugar_key": null}}, "cup_volume_ml": null}'::jsonb,
+  '[{"name": "迷迭香草", "amount": 1.3, "topping_amount": null, "unit": "g", "note": "與茶葉一起萃", "is_main": true}, {"name": "巨峰葡萄糖漿", "amount": 50, "topping_amount": 40.0, "unit": "g", "note": null, "is_main": true}]'::jsonb);
 
 -- RD-261126-B-0003 水仙綠豆蔻葡萄
 select pg_temp.drink('sanqian', 'shared', '巨峰葡萄', 'RD-261126-B-0003', '水仙綠豆蔻葡萄', 3, null);
 select pg_temp.put_recipe('RD-261126-B-0003', '水仙綠豆蔻葡萄', 'sanqian', 'STD', 'ice',
-  '{"tea": "水仙桂花", "tea_grams": 5, "brew_notes": "萃茶機按法:桂花+芒果+冰量(正/少/去冰)+（加料/不加料）\n茶冰量規則參考:調味茶、調味茶加料", "notes": "1.將一顆綠豆蔻放入接茶湯的玻璃杯中，用搗碎棒把它壓開\n2.秤茶葉→按萃茶鍵。\n2.雪克杯→糖→葡萄果漿→冰塊→茶（要把香料濾出）→上蓋→上攪→裝杯\n#製作去冰時須將冰塊濾掉", "sugar": "果糖", "sugar_unit": "g", "topping_note": "加料秤 125g：椰果 / 纖果", "sweetness": {"完美": {"amount": 6, "topping_amount": 5, "sugar_key": null}, "輕盈": {"amount": 4, "topping_amount": 3, "sugar_key": null}}, "cup_volume_ml": null}'::jsonb,
-  '[{"name": "綠豆蔻", "amount": 1, "topping_amount": null, "unit": "pcs", "note": "搗碎放入接茶湯的杯中", "is_main": true}, {"name": "葡萄果漿", "amount": 45, "topping_amount": 36.0, "unit": "g", "note": null, "is_main": true}]'::jsonb);
+  '{"tea": "水仙桂花", "tea_grams": 5, "brew_notes": "萃茶機按法:桂花+芒果+冰量(正/少/去冰)+（加料/不加料）\n茶冰量規則參考:調味茶、調味茶加料", "notes": "1.將一顆綠豆蔻放入接茶湯的玻璃杯中，用搗碎棒把它壓開\n2.秤茶葉→按萃茶鍵。\n2.雪克杯→糖→巨峰葡萄糖漿→冰塊→茶（要把香料濾出）→上蓋→上攪→裝杯\n#製作去冰時須將冰塊濾掉", "sugar": "果糖", "sugar_unit": "g", "topping_note": "加料秤 125g：椰果 / 纖果", "sweetness": {"完美": {"amount": 6, "topping_amount": 5, "sugar_key": null}, "輕盈": {"amount": 4, "topping_amount": 3, "sugar_key": null}}, "cup_volume_ml": null}'::jsonb,
+  '[{"name": "綠豆蔻", "amount": 1, "topping_amount": null, "unit": "pcs", "note": "搗碎放入接茶湯的杯中", "is_main": true}, {"name": "巨峰葡萄糖漿", "amount": 45, "topping_amount": 36.0, "unit": "g", "note": null, "is_main": true}]'::jsonb);
 
 -- RD-261126-B-0004 玉露葡萄優格茶飲版
 select pg_temp.drink('sanqian', 'shared', '巨峰葡萄', 'RD-261126-B-0004', '玉露葡萄優格茶飲版', 4, null);
 select pg_temp.put_recipe('RD-261126-B-0004', '玉露葡萄優格茶飲版', 'sanqian', 'STD', 'ice',
-  '{"tea": "玉露青茶", "tea_grams": 6.5, "brew_notes": "萃茶機按法:玉露+牛奶+冰量(正/少/去冰)+（加料/不加料）\n茶冰量規則參考:鮮奶、鮮奶加料", "notes": "1.冷杯上秤→葡萄果漿→優格，攪拌棒插入杯底攪拌3~5圈，滾杯掛壁\n2.秤茶葉→按萃茶鍵。\n2.雪克杯→糖→上秤→冰塊→茶→上攪→裝杯\n# 優格使用前須先攪拌均勻\n# 裝杯時，先用上蓋濾出茶湯，快裝滿時再把冰塊倒入\n# 有加料，滾杯後再加", "sugar": "果糖", "sugar_unit": "g", "topping_note": "加料秤 125g：椰果 / 纖果", "sweetness": {"完美": {"amount": 6, "topping_amount": 5, "sugar_key": null}, "輕盈": {"amount": 4, "topping_amount": 3, "sugar_key": null}}, "cup_volume_ml": null}'::jsonb,
-  '[{"name": "葡萄果漿", "amount": 60, "topping_amount": 48.0, "unit": "g", "note": null, "is_main": true}, {"name": "優格", "amount": 120, "topping_amount": 96.0, "unit": "g", "note": null, "is_main": true}]'::jsonb);
+  '{"tea": "玉露青茶", "tea_grams": 6.5, "brew_notes": "萃茶機按法:玉露+牛奶+冰量(正/少/去冰)+（加料/不加料）\n茶冰量規則參考:鮮奶、鮮奶加料", "notes": "1.冷杯上秤→巨峰葡萄糖漿→優格，攪拌棒插入杯底攪拌3~5圈，滾杯掛壁\n2.秤茶葉→按萃茶鍵。\n2.雪克杯→糖→上秤→冰塊→茶→上攪→裝杯\n# 優格使用前須先攪拌均勻\n# 裝杯時，先用上蓋濾出茶湯，快裝滿時再把冰塊倒入\n# 有加料，滾杯後再加", "sugar": "果糖", "sugar_unit": "g", "topping_note": "加料秤 125g：椰果 / 纖果", "sweetness": {"完美": {"amount": 6, "topping_amount": 5, "sugar_key": null}, "輕盈": {"amount": 4, "topping_amount": 3, "sugar_key": null}}, "cup_volume_ml": null}'::jsonb,
+  '[{"name": "巨峰葡萄糖漿", "amount": 60, "topping_amount": 48.0, "unit": "g", "note": null, "is_main": true}, {"name": "優格", "amount": 120, "topping_amount": 96.0, "unit": "g", "note": null, "is_main": true}]'::jsonb);
 
 -- RD-261126-B-0006 玉露葡萄優格冰沙版
 select pg_temp.drink('sanqian', 'shared', '巨峰葡萄', 'RD-261126-B-0006', '玉露葡萄優格冰沙版', 5, '不可加料；只有正常冰');
 select pg_temp.put_recipe('RD-261126-B-0006', '玉露葡萄優格冰沙版', 'sanqian', 'STD', 'ice',
-  '{"tea": "玉露青茶", "tea_grams": 6.5, "brew_notes": "萃茶機按法:玉露+牛奶+冰量(正常冰)\n茶冰量規則參考:鮮奶", "notes": "1.冷杯上秤→優格，備用\n2.秤茶葉→按萃茶鍵。\n2.冰沙機→糖→上秤→葡萄果漿→冰塊→茶→上蓋→上冰沙機→裝杯\n# 優格使用前須先攪拌均勻\n\n不可加料", "sugar": "果糖", "sugar_unit": "g", "topping_note": null, "sweetness": {"完美": {"amount": 6, "topping_amount": null, "sugar_key": null}, "輕盈": {"amount": 4, "topping_amount": null, "sugar_key": null}}, "cup_volume_ml": null}'::jsonb,
-  '[{"name": "葡萄果漿", "amount": 60, "topping_amount": null, "unit": "g", "note": null, "is_main": true}, {"name": "優格", "amount": 120, "topping_amount": null, "unit": "g", "note": null, "is_main": true}]'::jsonb);
+  '{"tea": "玉露青茶", "tea_grams": 6.5, "brew_notes": "萃茶機按法:玉露+牛奶+冰量(正常冰)\n茶冰量規則參考:鮮奶", "notes": "1.冷杯上秤→優格，備用\n2.秤茶葉→按萃茶鍵。\n2.冰沙機→糖→上秤→巨峰葡萄糖漿→冰塊→茶→上蓋→上冰沙機→裝杯\n# 優格使用前須先攪拌均勻\n\n不可加料", "sugar": "果糖", "sugar_unit": "g", "topping_note": null, "sweetness": {"完美": {"amount": 6, "topping_amount": null, "sugar_key": null}, "輕盈": {"amount": 4, "topping_amount": null, "sugar_key": null}}, "cup_volume_ml": null}'::jsonb,
+  '[{"name": "巨峰葡萄糖漿", "amount": 60, "topping_amount": null, "unit": "g", "note": null, "is_main": true}, {"name": "優格", "amount": 120, "topping_amount": null, "unit": "g", "note": null, "is_main": true}]'::jsonb);
 
 -- RD-261126-B-0005 青檸葡萄芬朵西
 select pg_temp.drink('sanqian', 'shared', '巨峰葡萄', 'RD-261126-B-0005', '青檸葡萄芬朵西', 6, null);
 select pg_temp.put_recipe('RD-261126-B-0005', '青檸葡萄芬朵西', 'sanqian', 'STD', 'ice',
-  '{"tea": null, "tea_grams": null, "brew_notes": "茶冰量參考:青檸芬朵西、青檸芬朵西加料", "notes": "1.冷杯上秤，將煉乳沿著冷杯做出一圈掛壁，剩餘的直接擠在杯底至足重\n2.將50g RO水、糖 入杯中攪拌均勻，秤入冰塊\n3.雪克杯→剩餘的RO水→檸檬汁→葡萄果漿→上攪→倒入杯中\n#如果有加料：加料在秤入冰塊前加\n\n原表「輕盈」為 X (不提供)", "sugar": "果糖", "sugar_unit": "g", "topping_note": "加料秤 100g：椰果 / 纖果", "sweetness": {"完美": {"amount": 2, "topping_amount": 2, "sugar_key": null}}, "cup_volume_ml": null}'::jsonb,
-  '[{"name": "RO水", "amount": 175, "topping_amount": 140.0, "unit": "g", "note": null, "is_main": false}, {"name": "煉乳", "amount": 40, "topping_amount": 32.0, "unit": "g", "note": null, "is_main": true}, {"name": "檸檬汁", "amount": 15, "topping_amount": 12.0, "unit": "g", "note": null, "is_main": true}, {"name": "葡萄果漿", "amount": 40, "topping_amount": 32.0, "unit": "g", "note": null, "is_main": true}]'::jsonb);
+  '{"tea": null, "tea_grams": null, "brew_notes": "茶冰量參考:青檸芬朵西、青檸芬朵西加料", "notes": "1.冷杯上秤，將煉乳沿著冷杯做出一圈掛壁，剩餘的直接擠在杯底至足重\n2.將50g RO水、糖 入杯中攪拌均勻，秤入冰塊\n3.雪克杯→剩餘的RO水→檸檬汁→巨峰葡萄糖漿→上攪→倒入杯中\n#如果有加料：加料在秤入冰塊前加\n\n原表「輕盈」為 X (不提供)", "sugar": "果糖", "sugar_unit": "g", "topping_note": "加料秤 100g：椰果 / 纖果", "sweetness": {"完美": {"amount": 2, "topping_amount": 2, "sugar_key": null}}, "cup_volume_ml": null}'::jsonb,
+  '[{"name": "RO水", "amount": 175, "topping_amount": 140.0, "unit": "g", "note": null, "is_main": false}, {"name": "煉乳", "amount": 40, "topping_amount": 32.0, "unit": "g", "note": null, "is_main": true}, {"name": "檸檬汁", "amount": 15, "topping_amount": 12.0, "unit": "g", "note": null, "is_main": true}, {"name": "巨峰葡萄糖漿", "amount": 40, "topping_amount": 32.0, "unit": "g", "note": null, "is_main": true}]'::jsonb);
 
 -- RD-261130-B-0001 黑糖松針奶綠+芋圓
 select pg_temp.drink('sanqian', 'shared', '瓦羅蘭聯名', 'RD-261130-B-0001', '黑糖松針奶綠+芋圓', 1, '固定甜度');
