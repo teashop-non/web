@@ -4,7 +4,7 @@ import { Shell } from "@/components/shell";
 import { BrandSidebar } from "@/components/brand-sidebar";
 import { canEdit, getCurrentProfile } from "@/lib/auth";
 import { getBrand, getMarkets } from "@/lib/queries/catalog";
-import { getLaunchSchedule, getSeriesWindows, groupByMonth, monthlyCounts, summarizeLaunches } from "@/lib/queries/launches";
+import { getLaunchSchedule, getSeriesWindows, groupByMonth, monthlyWindowCounts, summarizeLaunches } from "@/lib/queries/launches";
 import { signMediaUrls } from "@/lib/storage.server";
 import { LAUNCH_KIND, LAUNCH_STATUS, badgeClass, formatDay, formatMonth, formatNum, placeholderClass, todayTW, withEffectiveStatus } from "@/lib/labels";
 import { SalesButton } from "./sales-modal";
@@ -28,7 +28,7 @@ export default async function LaunchesPage({
   const markets = await getMarkets(brand.id);
   // 選「亞太」= 亞太 + 底下所有上市區域、細區域
   const picked = sp.market ? markets.find((m) => m.code === sp.market) : undefined;
-  const marketCodes = picked
+  const pickedIds = picked
     ? (() => {
         const ids = new Set([picked.id]);
         let grew = true;
@@ -36,9 +36,10 @@ export default async function LaunchesPage({
           grew = false;
           for (const m of markets) if (m.parent_id && ids.has(m.parent_id) && !ids.has(m.id)) (ids.add(m.id), (grew = true));
         }
-        return markets.filter((m) => ids.has(m.id)).map((m) => m.code);
+        return ids;
       })()
     : undefined;
+  const marketCodes = pickedIds ? markets.filter((m) => pickedIds.has(m.id)).map((m) => m.code) : undefined;
   const [schedule, profile, windows] = await Promise.all([
     getLaunchSchedule({ brandSlug: brand.slug, marketCodes, q: sp.q }),
     getCurrentProfile(),
@@ -73,7 +74,9 @@ export default async function LaunchesPage({
   const rows = sp.month ? byWhen.filter((r) => r.launch_month?.startsWith(sp.month!)) : byWhen;
 
   const summary = summarizeLaunches(all);
-  const months = monthlyCounts(byWhen);
+  // 長條圖 = 每月開始的系列檔期 (和甘特圖同一份 series_markets 資料)；
+  // 以前算的是品項上市紀錄，只有少數品項排了上市日，所以只有 12 月有數字
+  const months = monthlyWindowCounts(pickedIds ? windows.filter((w) => pickedIds.has(w.market_id)) : windows);
   const max = Math.max(1, ...months.map((m) => m.count));
   const images = await signMediaUrls(rows.map((r) => r.drink_image_path));
 
@@ -132,7 +135,7 @@ export default async function LaunchesPage({
 
       <div className="bar-chart-wrap">
         <div className="bar-chart-title">
-          <span>未來 12 個月檔期數 · Launches per month（點月份篩選）</span>
+          <span>未來 12 個月系列檔期數 · Launches per month（依開始月份，點月份篩選下方品項）</span>
         </div>
         <div className="bar-chart">
           {months.map((m) => (
@@ -140,7 +143,7 @@ export default async function LaunchesPage({
               key={m.month}
               href={qs({ month: sp.month === m.month ? undefined : m.month })}
               className={`bar-col ${sp.month && sp.month !== m.month ? "dim" : ""}`}
-              title={`${formatMonth(m.month)}：${m.count} 檔`}
+              title={`${formatMonth(m.month)}：${m.count} 檔${m.names.length ? `（${m.names.join("、")}）` : ""}`}
             >
               <span className="bar-num">{m.count || ""}</span>
               <span className="bar-wrap">
