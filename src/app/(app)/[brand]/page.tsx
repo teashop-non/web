@@ -9,7 +9,7 @@ import { signMediaUrls } from "@/lib/storage.server";
 import { flattenMarkets, withAncestors } from "@/lib/markets";
 import { ORIGIN_TYPE, badgeClass, displayStatus, formatNum, placeholderClass } from "@/lib/labels";
 
-type SP = { section?: string; status?: string; market?: string };
+type SP = { section?: string; status?: string; market?: string; open?: string };
 
 /** 產品瀏覽: 數字卡 + 分區的系列折疊列 + 展開看品項卡片 */
 export default async function CatalogPage({
@@ -215,7 +215,7 @@ export default async function CatalogPage({
           </div>
 
           {rows.map((s) => (
-            <details key={s.id} className="acc-row">
+            <details key={s.id} id={`s-${s.id}`} className="acc-row" open={sp.open === s.id}>
               <summary className="acc-grid">
                 <span className="acc-chevron">▶</span>
                 <span className="acc-name">
