@@ -81,6 +81,18 @@ export const seriesSchema = z.object({
   serving_options: optText,
   // 上市區域 (series_markets)；undefined = 不動
   market_ids: z.array(id).max(200).optional(),
+  // 上市區域 + 各區域檔期；有給就用這個 (取代 market_ids)
+  market_windows: z
+    .array(
+      z
+        .object({ market_id: id, start_date: optDate, end_date: optDate, note: optText })
+        .refine((v) => !v.start_date || !v.end_date || v.end_date >= v.start_date, {
+          message: "結束日不能早於開始日",
+          path: ["end_date"],
+        }),
+    )
+    .max(200)
+    .optional(),
 });
 export type SeriesInput = z.input<typeof seriesSchema>;
 

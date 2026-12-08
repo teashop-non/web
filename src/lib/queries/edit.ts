@@ -16,7 +16,7 @@ export const getSections = cachedQuery("sections", async (supabase, brandId: str
 const fetchSeriesForEdit = cachedQuery("series-edit", async (supabase, id: string) => {
   const { data, error } = await supabase
     .from("series")
-    .select(`*, series_markets ( market_id ), sections!inner ( id, brand_id ), drinks ( id, name, status, image_path, sort_order, launches ( status, launch_date, end_date ) )`)
+    .select(`*, series_markets ( market_id, start_date, end_date, note ), sections!inner ( id, brand_id ), drinks ( id, name, status, image_path, sort_order, launches ( status, launch_date, end_date ) )`)
     .eq("id", id)
     .order("sort_order", { referencedTable: "drinks" })
     .maybeSingle();
