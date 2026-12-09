@@ -8,6 +8,7 @@ import {
   drinkSchema,
   recipeSchema,
   regionalRecipeSchema,
+  tempRecipeSchema,
   seriesSchema,
   type DrinkInput,
   type RecipeInput,
@@ -130,6 +131,42 @@ export async function deleteRegionalRecipe(raw: {
     .eq("cup_size", g.input.cup_size)
     .eq("temp", g.input.temp)
     .eq("market_id", g.input.market_id);
+  if (error) return dbError(error);
+
+  revalidateData();
+  return ok(undefined);
+}
+
+/**
+ * 刪除一個杯型 × 溫度版本的劑量表 (例如「不分冰熱」)：現行版、舊版本、這個溫度的區域調整都刪掉。
+ * 品項至少要留一張標準劑量表，不能全部刪光。
+ */
+export async function deleteTempRecipe(raw: {
+  drink_id: string;
+  cup_size: string;
+  temp: string;
+}): Promise<ActionResult> {
+  const g = await guardEditor(tempRecipeSchema, raw);
+  if (isFailure(g)) return g;
+  const { drink_id, cup_size, temp } = g.input;
+
+  const supabase = await createClient();
+  const { data: standards, error: e1 } = await supabase
+    .from("recipes")
+    .select("cup_size, temp")
+    .eq("drink_id", drink_id)
+    .is("market_id", null)
+    .eq("is_current", true);
+  if (e1) return dbError(e1);
+  if (!standards.some((r) => r.cup_size === cup_size && r.temp === temp)) return fail("這個版本已經沒有劑量表了，請重新整理");
+  if (standards.length <= 1) return fail("至少要保留一個版本的劑量表，不能全部刪掉");
+
+  const { error } = await supabase
+    .from("recipes")
+    .delete()
+    .eq("drink_id", drink_id)
+    .eq("cup_size", cup_size)
+    .eq("temp", temp);
   if (error) return dbError(error);
 
   revalidateData();
