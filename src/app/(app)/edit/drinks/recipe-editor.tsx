@@ -506,14 +506,17 @@ export function RecipeEditor({
               <option value="">— 選原料 —</option>
               {groupedOptions}
             </select>
-            <input inputMode="decimal" value={r.amount} onChange={(e) => patchRow(r.key, { amount: e.target.value })} placeholder="0" aria-label="份量" />
-            <input className="hide-sm" inputMode="decimal" value={r.topping_amount} onChange={(e) => patchRow(r.key, { topping_amount: e.target.value })} placeholder="同左" aria-label="加料版份量" />
+            <input inputMode="decimal" value={r.amount} onChange={(e) => patchRow(r.key, { amount: e.target.value })} placeholder="份量" aria-label="份量" />
+            <input className="hide-sm" inputMode="decimal" value={r.topping_amount} onChange={(e) => patchRow(r.key, { topping_amount: e.target.value })} placeholder="加料版" title="加料時的份量；空白 = 跟不加料一樣" aria-label="加料版份量" />
             <select value={r.unit} onChange={(e) => patchRow(r.key, { unit: e.target.value })} aria-label="單位">
               {library.units.map((u) => <option key={u.code} value={u.code}>{u.label}</option>)}
             </select>
             <input className="hide-sm" value={r.step} onChange={(e) => patchRow(r.key, { step: e.target.value })} placeholder={`第 ${idx + 1} 步`} aria-label="步驟" />
             <input className="hide-sm" value={r.note} onChange={(e) => patchRow(r.key, { note: e.target.value })} placeholder="備註" aria-label="備註" />
-            <input type="checkbox" checked={r.is_main} onChange={(e) => patchRow(r.key, { is_main: e.target.checked })} aria-label="主要原物料" />
+            <label className="r-main">
+              <input type="checkbox" checked={r.is_main} onChange={(e) => patchRow(r.key, { is_main: e.target.checked })} aria-label="主要原物料" />
+              <span className="r-main-txt">主要</span>
+            </label>
             <button type="button" className="r-del" title="刪除這一行" onClick={() => setRows(draft.rows.filter((x) => x.key !== r.key))}>×</button>
           </div>
         ))}

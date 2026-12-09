@@ -216,9 +216,9 @@ export function SeriesForm({
                   return (
                     <tr key={m.id}>
                       <td>{m.level === "block" ? `整個${m.name}` : marketPath(markets, m.id)}</td>
-                      <td><input type="date" className="form-input" value={w.start_date} onChange={setWindow(m.id, "start_date")} aria-label={`${m.name} 開始日`} /></td>
-                      <td><input type="date" className="form-input" value={w.end_date} min={w.start_date || undefined} onChange={setWindow(m.id, "end_date")} aria-label={`${m.name} 結束日`} /></td>
-                      <td><input className="form-input" value={w.note} onChange={setWindow(m.id, "note")} placeholder="例如：迷迭香 / 薄荷 / 果粒茶" aria-label={`${m.name} 備註`} /></td>
+                      <td data-label="開始"><input type="date" className="form-input" value={w.start_date} onChange={setWindow(m.id, "start_date")} aria-label={`${m.name} 開始日`} /></td>
+                      <td data-label="結束"><input type="date" className="form-input" value={w.end_date} min={w.start_date || undefined} onChange={setWindow(m.id, "end_date")} aria-label={`${m.name} 結束日`} /></td>
+                      <td data-label="備註"><input className="form-input" value={w.note} onChange={setWindow(m.id, "note")} placeholder="例如：迷迭香 / 薄荷 / 果粒茶" aria-label={`${m.name} 備註`} /></td>
                     </tr>
                   );
                 })}
