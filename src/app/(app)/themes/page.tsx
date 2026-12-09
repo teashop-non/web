@@ -24,7 +24,11 @@ export default async function ThemesPage({ searchParams }: { searchParams: Promi
   const href = (t?: string) => `/themes?${new URLSearchParams({ brand: brand.slug, ...(t ? { tag: t } : {}) })}`;
 
   return (
-    <Shell brandSlug={brand.slug} tab="products">
+    <Shell
+      brandSlug={brand.slug}
+      tab="themes"
+      brandSwitch={(slug) => `/themes?${new URLSearchParams({ brand: slug, ...(tag ? { tag } : {}) })}`}
+    >
       <BackLink href={`/${brand.slug}`} label={brand.name} />
       <div className="page-head">
         <div>

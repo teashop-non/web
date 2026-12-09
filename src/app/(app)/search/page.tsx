@@ -16,7 +16,12 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const total = r.drinks.length + r.series.length + r.ingredients.length;
 
   return (
-    <Shell brandSlug={brand.slug} tab="products" searchQuery={q}>
+    <Shell
+      brandSlug={brand.slug}
+      tab="products"
+      searchQuery={q}
+      brandSwitch={(slug) => `/search?${new URLSearchParams({ brand: slug, ...(q ? { q } : {}) })}`}
+    >
       <div className="page-head">
         <div>
           <div className="page-title">搜尋{q ? `「${q}」` : ""}</div>
