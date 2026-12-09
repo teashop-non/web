@@ -56,7 +56,7 @@ export default async function DrinkPage({ params }: { params: Promise<{ id: stri
         });
 
   return (
-    <Shell brandSlug={brand.slug} tab="products">
+    <Shell brandSlug={brand.slug} tab="products" brandSwitch={false}>
       <BackLink href={`/${brand.slug}?section=${series.sections.slug}`} label={series.sections.name} />
       <div className="crumbs">
         <Link href={`/${brand.slug}`}>{brand.name}</Link> /{" "}

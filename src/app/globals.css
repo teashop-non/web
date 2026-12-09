@@ -240,12 +240,13 @@ img { display: block; max-width: 100%; }
 .tl-today { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--red); opacity: 0.6; z-index: 2; pointer-events: none; }
 .tl-lane { position: relative; height: 46px; margin: 2px 0; }
 .tl-bar { position: absolute; top: 0; bottom: 0; padding: 4px 8px; border-radius: 3px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; overflow: hidden; color: #2d2a22; text-decoration: none; line-height: 1.3; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06); z-index: 1; }
-a.tl-bar:hover, .tl-bar:has(.tl-bar-hit:hover) { box-shadow: inset 0 0 0 2px var(--accent); }
+.tl-bar:has(.tl-bar-hit:hover) { box-shadow: inset 0 0 0 2px var(--accent); }
 .tl-bar > :not(a) { pointer-events: none; }
 .tl-bar-hit { position: absolute; inset: 0; z-index: 1; }
 .tl-bar-edit { position: absolute; top: 2px; right: 4px; z-index: 2; font-size: 0.6923rem; padding: 0 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.85); color: var(--accent2); text-decoration: none; opacity: 0; transition: opacity 0.15s; }
 .tl-bar:hover .tl-bar-edit, .tl-bar-edit:focus { opacity: 1; }
-@media (hover: none) { .tl-bar-edit { opacity: 1; } }
+/* 觸控裝置沒有 hover: 「編輯」一直顯示，按鈕放大好點 (點色塊其他地方 = 瀏覽系列) */
+@media (hover: none) { .tl-bar-edit { opacity: 1; top: 3px; right: 3px; padding: 3px 9px; font-size: 0.7692rem; } }
 .tl-bar-name { font-weight: 600; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .tl-bar-region { font-weight: 400; color: var(--text2); }
 .tl-bar-range { display: inline-block; font-weight: 400; margin-left: 8px; font-variant-numeric: tabular-nums; }
@@ -494,6 +495,8 @@ table.data td .form-input, table.data td .form-select { padding: 4px 6px; font-s
 .notice { padding: 10px 14px; background: var(--accent-dim); border-radius: var(--r-sm); font-size: 0.9231rem; color: var(--accent2); margin-bottom: 16px; }
 .muted { color: var(--text3); }
 .mobile-only { display: none; }
+.mobile-brandbar { display: none; }
+.nav-menu-sep { border-top: 1px solid var(--border); margin: 6px 0; }
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
@@ -519,6 +522,15 @@ table.data td .form-input, table.data td .form-select { padding: 4px 6px; font-s
   .nav-add-btn { display: none; }
   .mobile-sections { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 14px; padding-bottom: 2px; }
   .mobile-only { display: block; }
+  /* 月份長條圖: 12 欄要擠進手機寬度，欄寬不能被字撐開 (min-width: 0) */
+  .bar-chart-wrap { padding: 14px; }
+  .bar-chart { gap: 3px; }
+  .bar-col { min-width: 0; }
+  .bar-label { font-size: 0.6923rem; letter-spacing: -0.03em; }
+  .mobile-brandbar { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; padding-bottom: 2px; }
+  .mobile-brandbar .filter-pill { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .mobile-brandbar .filter-pill:last-child { margin-left: auto; }
+  .nav-menu-pop a, .nav-menu-pop button { padding: 9px 8px; }
   .sched-item { flex-wrap: wrap; }
   .sched-right { flex-direction: row; align-items: center; min-width: 0; width: 100%; justify-content: space-between; }
   .detail-hero-img { width: 100%; height: 220px; }
