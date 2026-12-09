@@ -3,7 +3,7 @@
 import { actionErrorText } from "@/lib/form-error";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { deleteRegionalRecipe, restoreRecipeVersion, saveRecipe } from "@/lib/actions/products";
+import { deleteRegionalRecipe, deleteTempRecipe, restoreRecipeVersion, saveRecipe } from "@/lib/actions/products";
 import { saveIngredient } from "@/lib/actions/ingredients";
 import { CUP_SIZE, SERVE_TEMP } from "@/lib/labels";
 import { useToast } from "@/components/toast";
@@ -329,6 +329,32 @@ export function RecipeEditor({
     });
   }
 
+  // 標準劑量表 (不含區域調整) 的現行版數量；只剩一張時不能刪
+  const standardCount = current.filter((r) => !r.market_id).length;
+
+  /** 刪掉目前這個杯型 × 溫度版本 (現行版、舊版本、這個溫度的區域調整一起刪) */
+  function removeTemp() {
+    if (mkt || !thisRecipe) return;
+    setError(null);
+    const label = `${cupSizes.length > 1 ? `${CUP_SIZE[cup]} ` : ""}${SERVE_TEMP[temp]}`;
+    start(async () => {
+      const r = await deleteTempRecipe({ drink_id: drinkId, cup_size: cup, temp });
+      if (!r.ok) return setError(r.error);
+      const prefix = `${cup}|${temp}|`;
+      setDrafts((all) => Object.fromEntries(Object.entries(all).filter(([k]) => !k.startsWith(prefix))));
+      setDirtyKeys((ks) => ks.filter((k) => !k.startsWith(prefix)));
+      setNewVersion(false);
+      // 切到還有劑量表的版本
+      const next = current.find((x) => !x.market_id && !(x.cup_size === cup && x.temp === temp));
+      if (next) {
+        setCup(next.cup_size);
+        setTemp(next.temp);
+      }
+      toast.show(`✓ 已刪除「${label}」的劑量表`);
+      router.refresh();
+    });
+  }
+
   function restore(id: string) {
     start(async () => {
       const r = await restoreRecipeVersion({ id });
@@ -402,6 +428,23 @@ export function RecipeEditor({
           ))}
         </div>
         <span className="form-hint">● = 已有劑量表。冰熱配方一樣就用「不分冰熱」。</span>
+        {!mkt && thisRecipe && (
+          standardCount > 1 ? (
+            <ConfirmButton
+              onConfirm={removeTemp}
+              disabled={pending}
+              confirmText={
+                adjusted.size > 0
+                  ? `確定刪除「${SERVE_TEMP[temp]}」？（${adjusted.size} 個區域調整也會一起刪）`
+                  : `確定刪除「${SERVE_TEMP[temp]}」劑量表？`
+              }
+            >
+              刪除「{SERVE_TEMP[temp]}」版本
+            </ConfirmButton>
+          ) : (
+            <span className="form-hint">只剩這個版本，不能刪除</span>
+          )
+        )}
       </div>
 
       {markets.length > 0 && (

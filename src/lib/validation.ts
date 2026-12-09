@@ -313,6 +313,13 @@ export const regionalRecipeSchema = z.object({
   market_id: id,
 });
 
+/** 刪除一個杯型 × 溫度的標準劑量表 (連同所有舊版本與該溫度的區域調整) */
+export const tempRecipeSchema = z.object({
+  drink_id: id,
+  cup_size: z.enum(E.cup_size),
+  temp: z.enum(E.serve_temp),
+});
+
 // ---------------------------------------------------------------- 上市區域 (admin)
 export const marketSchema = z.object({
   id: id.optional(),
